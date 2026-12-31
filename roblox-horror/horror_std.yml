@@ -1,0 +1,21 @@
+---
+base: luau
+globals:
+  game: { any: true }
+  workspace: { any: true }
+  script: { any: true }
+  Enum: { any: true }
+  Instance: { any: true }
+  Vector3: { any: true }
+  Vector2: { any: true }
+  CFrame: { any: true }
+  Color3: { any: true }
+  UDim2: { any: true }
+  UDim: { any: true }
+  Random: { any: true }
+  RaycastParams: { any: true }
+  TweenInfo: { any: true }
+  NumberRange: { any: true }
+  NumberSequence: { any: true }
+  ColorSequence: { any: true }
+  task: { any: true }

@@ -1,0 +1,19 @@
+{
+  "name": "DontWakeHim",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -200 } },
+    "Lighting": { "$properties": {
+      "Technology": "Future", "Brightness": 0, "ClockTime": 0, "GlobalShadows": true,
+      "Ambient": [0.075, 0.08, 0.105], "OutdoorAmbient": [0.02, 0.02, 0.03],
+      "EnvironmentDiffuseScale": 0, "EnvironmentSpecularScale": 0.15, "ExposureCompensation": 0.25 } },
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "CameraMode": "LockFirstPerson", "CharacterWalkSpeed": 11, "CharacterUseJumpPower": true, "CharacterJumpPower": 0, "EnableMouseLockOption": false },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } } },
+    "StarterGui": { "$properties": { "ScreenOrientation": "LandscapeSensor" } },
+    "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "SoundService": { "$properties": { "AmbientReverb": "StoneCorridor", "RespectFilteringEnabled": true } }
+  }
+}
