@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn1xkc51hj3wy"
-path="res://.godot/imported/grifon_Sights_metallicRoughness.jpg-1950b7e12391926e9c0df67eebb8ff13.ctex"
+path.s3tc="res://.godot/imported/grifon_Sights_metallicRoughness.jpg-1950b7e12391926e9c0df67eebb8ff13.s3tc.ctex"
+path.etc2="res://.godot/imported/grifon_Sights_metallicRoughness.jpg-1950b7e12391926e9c0df67eebb8ff13.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2b4ee3916fae4cc11162a94e692064bb"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/grifon_Sights_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/grifon_Sights_metallicRoughness.jpg-1950b7e12391926e9c0df67eebb8ff13.ctex"]
+dest_files=["res://.godot/imported/grifon_Sights_metallicRoughness.jpg-1950b7e12391926e9c0df67eebb8ff13.s3tc.ctex", "res://.godot/imported/grifon_Sights_metallicRoughness.jpg-1950b7e12391926e9c0df67eebb8ff13.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

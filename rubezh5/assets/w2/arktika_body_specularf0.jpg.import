@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://byoh7j64vvmyf"
-path="res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.ctex"
+path.s3tc="res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.s3tc.ctex"
+path.etc2="res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ab0b2d4302f691199ab052eeb9de155b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/w2/arktika_body_specularf0.jpg"
-dest_files=["res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.ctex"]
+dest_files=["res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.s3tc.ctex", "res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

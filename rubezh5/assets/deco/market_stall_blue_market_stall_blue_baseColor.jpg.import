@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbae60aun5itb"
-path="res://.godot/imported/market_stall_blue_market_stall_blue_baseColor.jpg-931bc9288da179dff17d1d40a51c7385.ctex"
+path.s3tc="res://.godot/imported/market_stall_blue_market_stall_blue_baseColor.jpg-931bc9288da179dff17d1d40a51c7385.s3tc.ctex"
+path.etc2="res://.godot/imported/market_stall_blue_market_stall_blue_baseColor.jpg-931bc9288da179dff17d1d40a51c7385.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "34da162ec25e85b6458a69dd4b139047"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/market_stall_blue_market_stall_blue_baseColor.jpg"
-dest_files=["res://.godot/imported/market_stall_blue_market_stall_blue_baseColor.jpg-931bc9288da179dff17d1d40a51c7385.ctex"]
+dest_files=["res://.godot/imported/market_stall_blue_market_stall_blue_baseColor.jpg-931bc9288da179dff17d1d40a51c7385.s3tc.ctex", "res://.godot/imported/market_stall_blue_market_stall_blue_baseColor.jpg-931bc9288da179dff17d1d40a51c7385.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

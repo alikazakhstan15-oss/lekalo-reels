@@ -1,8 +1,8 @@
 class_name Body extends Node3D
 ## Модель бойца от третьего лица: скелет и анимации Mixamo, сверху Rig.
-const CH := [["scout","ranger"],["breacher"]]
+const CH := [["fighter_t"],["fighter_ct"]]
 const UPPER := ["Spine","Neck","Head","Shoulder","Arm","Hand"]
-const TINT := [[Color(1,1,1), Color(1,1,1), Color(1.0,.82,.66), Color(1.05,.9,.75), Color(.8,.75,.7)], [Color(1,1,1), Color(.72,.86,1.05), Color(.85,.88,.95), Color(1.1,1.12,1.2), Color(.62,.7,.85)]]
+const TINT := [Color(1,1,1), Color(.90,.88,.84), Color(.86,.90,.92), Color(1.06,1.02,.96), Color(.80,.80,.78)]
 var ap: AnimationPlayer
 var tree: AnimationTree
 var sk: Skeleton3D
@@ -15,21 +15,26 @@ var vis: VisibleOnScreenNotifier3D
 var ch_name := ""
 var air := 0.0
 var in_air := false
+var was_air := false
 var rel := 0.0
 var work := false
 var cr := 0.0
 
 static func load_char(n: String) -> Node3D: return load("res://assets/hum/%s.glb" % n).instantiate()
+static var mats := {}
+static func char_mat(n: String, i: int) -> StandardMaterial3D:
+	var k := "%s%d" % [n, i]
+	if mats.has(k): return mats[k]
+	var m := StandardMaterial3D.new(); var p := "res://assets/hum/" + n; m.albedo_texture = load(p + "_c.webp"); m.albedo_color = TINT[i]; m.normal_enabled = true; m.normal_texture = load(p + "_n.webp"); m.normal_scale = 1.2
+	var o: Texture2D = load(p + "_orm.webp"); m.roughness = 1.0; m.roughness_texture = o; m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; m.metallic = 1.0; m.metallic_texture = o; m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE; m.ao_enabled = true; m.ao_texture = o; m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED; m.ao_light_affect = .35
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.rim_enabled = true; m.rim = .18; m.rim_tint = .7; mats[k] = m; return m
 
 func setup(team: int, idx: int) -> void:
 	var arr: Array = CH[team % 2]; ch_name = arr[idx % arr.size()]
 	var m := load_char(ch_name); add_child(m); m.rotation.y = PI     # бойцы смотрят в -Z
 	sk = m.find_children("*", "Skeleton3D", true, false)[0]
 	ap = AnimationPlayer.new(); m.add_child(ap); ap.add_animation_library("", load("res://assets/hum/anims.res"))
-	var tint: Color = TINT[team % 2][idx % 5]
-	for q in m.find_children("*", "MeshInstance3D", true, false):
-		q.lod_bias = 1.0 if not OS.has_feature("mobile") else .6
-		if tint != Color(1,1,1): var mt: StandardMaterial3D = q.mesh.surface_get_material(0).duplicate(); mt.albedo_color = tint; q.set_surface_override_material(0, mt)
+	for q in m.find_children("*", "MeshInstance3D", true, false): q.lod_bias = 1.0 if not OS.has_feature("mobile") else .6; q.set_surface_override_material(0, char_mat(ch_name, idx % TINT.size()))
 	_make_tree()
 	rig = Rig.new(); sk.add_child(rig); rig.setup()
 	holder = Node3D.new(); sk.add_child(holder); rig.gun = holder
@@ -73,9 +78,20 @@ func _space(pts: Array) -> AnimationNodeBlendSpace2D:
 		bs.add_blend_point(an, p[1])
 	bs.auto_triangles = true; return bs
 
+## Короткое движение поверх основного: приземление, попадание
+func _shot(bt: AnimationNodeBlendTree, n: String, clip: String, only: Array, fi: float, fo: float) -> void:
+	var o := AnimationNodeOneShot.new(); o.fadein_time = fi; o.fadeout_time = fo; var a := AnimationNodeAnimation.new(); a.animation = clip; bt.add_node(n + "_a", a)
+	if only.size():
+		o.filter_enabled = true; var an: Animation = ap.get_animation(clip)
+		for t in an.get_track_count():
+			var np := an.track_get_path(t); var bn := String(np.get_concatenated_subnames())
+			if only.any(func(u): return bn.contains(u)): o.set_filter_path(np, true)
+	bt.add_node(n, o); bt.connect_node(n, 1, n + "_a")
+func _fire(n: String) -> void: if tree: tree.set("parameters/%s/request" % n, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
 func _make_tree() -> void:
 	var bt := AnimationNodeBlendTree.new()
-	bt.add_node("st", _space([["idle", Vector2.ZERO], ["run", Vector2(0, 1)], ["back", Vector2(0, -1)], ["left", Vector2(-1, 0)], ["right", Vector2(1, 0)]]))
+	bt.add_node("st", _space([["idle", Vector2.ZERO], ["walk", Vector2(0, .5)], ["wback", Vector2(0, -.5)], ["run", Vector2(0, 1)], ["back", Vector2(0, -1)], ["left", Vector2(-1, 0)], ["right", Vector2(1, 0)]]))
 	bt.add_node("cs", _space([["c_idle", Vector2.ZERO], ["c_run", Vector2(0, 1)], ["c_run", Vector2(0, -1), 1], ["c_left", Vector2(-1, 0)], ["c_right", Vector2(1, 0)]]))
 	bt.add_node("ts", AnimationNodeTimeScale.new()); bt.connect_node("ts", 0, "st"); bt.add_node("tc", AnimationNodeTimeScale.new()); bt.connect_node("tc", 0, "cs")
 	bt.add_node("cr", AnimationNodeBlend2.new()); bt.connect_node("cr", 0, "ts"); bt.connect_node("cr", 1, "tc")
@@ -85,7 +101,10 @@ func _make_tree() -> void:
 		var np := an.track_get_path(t); var bn := String(np.get_concatenated_subnames())
 		for u in UPPER:
 			if bn.contains(u): bl.set_filter_path(np, true)
-	bt.add_node("bl", bl); bt.connect_node("bl", 0, "air"); bt.connect_node("bl", 1, "up"); bt.connect_node("output", 0, "bl")
+	bt.add_node("bl", bl); 
+	_shot(bt, "land", "land", [], .05, .22); bt.connect_node("land", 0, "air"); bt.connect_node("bl", 0, "land"); bt.connect_node("bl", 1, "up")
+	_shot(bt, "hitc", "hitc", ["Spine","Neck","Head"], .04, .18); bt.connect_node("hitc", 0, "bl"); _shot(bt, "hith", "hith", ["Spine","Neck","Head"], .03, .22); bt.connect_node("hith", 0, "hitc")
+	var kn := AnimationNodeAnimation.new(); kn.animation = "kneel"; bt.add_node("kn", kn); bt.add_node("work", AnimationNodeBlend2.new()); bt.connect_node("work", 0, "hith"); bt.connect_node("work", 1, "kn"); bt.connect_node("output", 0, "work")
 	tree = AnimationTree.new(); tree.tree_root = bt; ap.get_parent().add_child(tree); tree.anim_player = tree.get_path_to(ap)
 	tree.set("parameters/bl/blend_amount", 1.0); tree.active = true
 
@@ -101,14 +120,15 @@ func set_gun(id: String, skin := 0) -> void:
 
 func update(vel_local: Vector2, pitch: float, crouch: float, dt: float) -> void:
 	if dead: return
-	loco = loco.lerp(vel_local, minf(1, dt * 12)); var l := loco.length(); air = move_toward(air, 1.0 if in_air else 0.0, dt * 6); rig.work = move_toward(rig.work, 1.0 if work else 0.0, dt * 4); cr = maxf(crouch, rig.work)
-	var side := absf(loco.x) / maxf(l, .01); var v := l * Actor.SPEED; var d := loco / maxf(l, .001) * smoothstep(0, .35, l)
+	loco = loco.lerp(vel_local, minf(1, dt * 12)); var l := loco.length(); if not in_air and was_air and air > .6: _fire("land")
+	was_air = in_air; air = move_toward(air, 1.0 if in_air else 0.0, dt * (6 if in_air else 9)); rig.work = move_toward(rig.work, 1.0 if work else 0.0, dt * 4); cr = crouch; tree.set("parameters/work/blend_amount", smoothstep(0, 1, rig.work))
+	var side := absf(loco.x) / maxf(l, .01); var v := l * Actor.SPEED; var d := loco / maxf(l, .001) * clampf(l * 1.02, 0, 1)
 	tree.set("parameters/st/blend_position", d); tree.set("parameters/cs/blend_position", d); tree.set("parameters/cr/blend_amount", cr); tree.set("parameters/air/blend_amount", smoothstep(0, 1, air))
-	tree.set("parameters/ts/scale", clampf(v / lerpf(4.3 if loco.y > 0 else 3.4, 2.4, side), .7, 1.9) if l > .1 else 1.0); tree.set("parameters/tc/scale", clampf(v / lerpf(1.3, 2.05, side), .6, 1.8) if l > .1 else 1.0)
+	tree.set("parameters/ts/scale", clampf(v / lerpf(lerpf(1.5, 4.3 if loco.y > 0 else 3.4, clampf(l * 2 - 1, 0, 1)), 2.4 * clampf(l, .5, 1), side), .7, 1.9) if l > .1 else 1.0); tree.set("parameters/tc/scale", clampf(v / lerpf(1.3, 2.05, side), .6, 1.8) if l > .1 else 1.0)
 	rig.pitch = pitch; rig.kick = move_toward(rig.kick, 0, dt * 9); rig.rel = rel; rig.swing = move_toward(rig.swing, 0, dt * 2.6); rig.toss = move_toward(rig.toss, 0, dt * 3); rig.hit = move_toward(rig.hit, 0, dt * 5); rig.draw = move_toward(rig.draw, 0, dt * 3); rig.t += dt
 	rig.active = vis == null or vis.is_on_screen() or not OS.has_feature("mobile")
 
-func hit_anim() -> void: rig.hit = 1.0; rig.hit_dir = 1.0 if randf() < .5 else -1.0
+func hit_anim(head := false) -> void: _fire("hith" if head else "hitc"); rig.hit = .45; rig.hit_dir = 1.0 if randf() < .5 else -1.0
 func muzzle() -> Vector3:
 	if holder.get_child_count() == 0: return global_position + Vector3(0, 1.4, 0)
 	var g := holder.get_child(-1)

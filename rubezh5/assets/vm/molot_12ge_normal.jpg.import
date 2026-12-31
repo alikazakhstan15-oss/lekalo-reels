@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kp0d2681c07s"
-path="res://.godot/imported/molot_12ge_normal.jpg-854ff8835981200a8f4dd45ee73e6cab.ctex"
+path.s3tc="res://.godot/imported/molot_12ge_normal.jpg-854ff8835981200a8f4dd45ee73e6cab.s3tc.ctex"
+path.etc2="res://.godot/imported/molot_12ge_normal.jpg-854ff8835981200a8f4dd45ee73e6cab.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8033777a77a1880ca0d6dbfc6a766e3f"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/molot_12ge_normal.jpg"
-dest_files=["res://.godot/imported/molot_12ge_normal.jpg-854ff8835981200a8f4dd45ee73e6cab.ctex"]
+dest_files=["res://.godot/imported/molot_12ge_normal.jpg-854ff8835981200a8f4dd45ee73e6cab.s3tc.ctex", "res://.godot/imported/molot_12ge_normal.jpg-854ff8835981200a8f4dd45ee73e6cab.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

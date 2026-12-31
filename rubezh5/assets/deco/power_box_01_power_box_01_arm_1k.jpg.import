@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dd7i6h06n0je3"
-path="res://.godot/imported/power_box_01_power_box_01_arm_1k.jpg-3ed0a9491de65ceb4901baf481be7278.ctex"
+path.s3tc="res://.godot/imported/power_box_01_power_box_01_arm_1k.jpg-3ed0a9491de65ceb4901baf481be7278.s3tc.ctex"
+path.etc2="res://.godot/imported/power_box_01_power_box_01_arm_1k.jpg-3ed0a9491de65ceb4901baf481be7278.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "14191424c01a753e4829464fb7e39342"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/power_box_01_power_box_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/power_box_01_power_box_01_arm_1k.jpg-3ed0a9491de65ceb4901baf481be7278.ctex"]
+dest_files=["res://.godot/imported/power_box_01_power_box_01_arm_1k.jpg-3ed0a9491de65ceb4901baf481be7278.s3tc.ctex", "res://.godot/imported/power_box_01_power_box_01_arm_1k.jpg-3ed0a9491de65ceb4901baf481be7278.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

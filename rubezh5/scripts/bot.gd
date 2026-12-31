@@ -207,8 +207,8 @@ func _physics_process(dt: float) -> void:
 	if not alive: return
 	var m := match_
 	if m.puppet and m.live_ and phase_guard(): return
-	if m.mode == "range":
-		wish = Vector2(sin(m.now * 1.2 + idx * 2) * .55, 0) if idx % 3 == 2 else Vector2.ZERO
+	if m.mode == "range" and not (m.train and m.train.kind == 2):
+		wish = Vector2(sin(m.now * 1.2 + idx * 2) * .55, 0) if (m.train.kind == 1 if m.train else idx % 3 == 2) else Vector2.ZERO
 		move(dt); anim(dt); return
 	think_t -= dt
 	if think_t <= 0 and not m.over:

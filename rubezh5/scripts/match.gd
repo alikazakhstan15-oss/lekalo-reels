@@ -24,6 +24,7 @@ var smokes := []       # {p, r, until}
 var fires := []        # {p, r, until, by}
 var nades := []
 var respawns := {}
+var train: TrainWall
 # заряд
 var bomb_state := "none"
 var bomb_pos := Vector3.ZERO
@@ -57,6 +58,7 @@ func _ready() -> void:
 	replay = o.has("clip"); puppet = replay or Net.client()
 	if Net.on: Net.m = self
 	map = GameMap.new(); add_child(map); map.setup(o.get("map", "bazar"))
+	if map.id == "train": train = TrainWall.new(); add_child(train); train.setup(self, 0.0, 6.0)
 	fx = Fx.new(); add_child(fx)
 	apply_picture()
 	Sfx.loop("amb", -20)
@@ -64,7 +66,7 @@ func _ready() -> void:
 	_make_actors(o.get("side", 2))
 	if replay:
 		live_ = true; phase = "live"; var rv: Node = load("res://scripts/replay_view.gd").new(); rv.m = self; add_child(rv); return
-	hud = Hud.new(); hud.m = self; add_child(hud); rec = Replay.new(); rec.m = self; add_child(rec)
+	hud = Hud.new(); hud.m = self; add_child(hud)
 	var nm := get_world_3d().navigation_map
 	for k in 120:
 		await get_tree().physics_frame
@@ -91,8 +93,8 @@ func _ready() -> void:
 
 func apply_picture() -> void:
 	var e := map.env; e.adjustment_enabled = true
-	e.adjustment_brightness = Game.cfg.gamma; e.adjustment_contrast = Game.cfg.contrast; e.adjustment_saturation = Game.cfg.sat
-	map.sun.shadow_enabled = Game.cfg.shadows
+	e.adjustment_brightness = Game.cfg.gamma; e.adjustment_contrast = Game.cfg.contrast * 1.08; e.adjustment_saturation = Game.cfg.sat * .88
+	map.light_quality()
 
 func say(t: String, s := "", c := Color.WHITE, d := 3.0) -> void: _say(t, s, c, d); ev("say", [t, s, c, d])
 func _say(t: String, s: String, c: Color, d: float) -> void: banner = t; banner_sub = s; banner_col = c; banner_t = d
@@ -150,7 +152,7 @@ func _place(a: Actor) -> void:
 	var c := Vector3(map.W, 0, map.H)
 	if mode in ["bomb", "waves", "range"]:
 		var sp: Array = map.d.spawns[a.side]; var p := map.pos_of(sp[a.idx % sp.size()])
-		if mode == "range" and a != me: p = map.pos_of([[13,6],[18,10],[22,8],[13,16],[20,2],[8,5]][a.idx % 6] if map.id == "hangar" else map.d.dm[(a.idx * 2 + 1) % map.d.dm.size()])
+		if mode == "range" and a != me: p = map.pos_of([[13,6],[18,10],[22,8],[13,16],[20,2],[8,5]][a.idx % 6] if map.id == "hangar" else map.d.dm[a.idx % map.d.dm.size()])
 		_sp(a, p, yaw_to(p, map.pos_of(map.d.mids[0]) if mode != "range" or a == me else me.global_position)); return
 	var pts := []
 	for q in map.d.dm: pts.append(map.pos_of(q))
@@ -447,6 +449,7 @@ func shot_fx(a: Actor, d: Dictionary, mz: Vector3) -> void:
 	rayn = 0
 	if not puppet or a != player: ev("shot", [a.i_])
 	noise(a, 45.0)
+	if train and a == player: train.shot()
 	if a == player and a.alive: Sfx.ui(d.snd, -5, randf_range(.97, 1.03))
 	else: Sfx.at(d.snd, mz, 3, randf_range(.95, 1.05))
 	if a != player or not player.scoped(): fx.muzzle(mz, a == player)
@@ -499,15 +502,17 @@ func fire_ray(s: Actor, o: Vector3, dir: Vector3, d: Dictionary, id: String, mz:
 		elif step == 0 and randf() < .6 and not player.scoped(): fx.tracer(mz, end)
 		gone += r.dist
 		if r.actor:
+			if train and s == player: train.hit(r.zone == "head"); if train.head_only and r.zone != "head": return
 			var k := pow(d.fall, gone / 12.7); var mult: float = {"head": 4.5, "body": 1.0, "leg": .75}[r.zone]
 			if Game.cfg.blood:
-				fx.puff(end, -dir, Color(.6,.04,.03)); r.actor.body.wound(end + dir * .05, r.zone)
+				fx.puff(end, -dir, Color(.6,.04,.03)); fx.burst(end - dir * .1, Color(.62,.03,.02,.85), .42 if r.zone == "head" else .3, 7, .5, 1.3, false, -1.5); r.actor.body.wound(end + dir * .05, r.zone)
 				var bw := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(end, end + (dir + Vector3(0,-.12,0)) * 3.5, 1))
 				if not bw.is_empty(): fx.blood(bw.position, bw.normal, randf_range(.25,.6) * (1.6 if r.zone == "head" else 1.0))
 			else: fx.puff(end, -dir, Color(.9,.85,.6))
 			damage(s, r.actor, dmg * k * mult, id, r.zone == "head", d.ap, s.global_position, r.zone, wall); return
 		if r.wall.is_empty(): return
 		var n: Vector3 = r.wall.normal; var hp_: Vector3 = r.wall.position
+		if train and s == player and r.wall.collider.has_meta("hit"): r.wall.collider.get_meta("hit").call(); return
 		var c := map.cell_at(hp_ - n * .1)
 		fx.impact(hp_, n, Color(.55,.38,.22) if c in ["o","O","s","P"] else Color(.78,.7,.58))
 		if randf() < .3: Sfx.at("ric%d" % (randi() % 2), hp_, -10, randf_range(.9,1.2))
@@ -540,7 +545,7 @@ func damage(s, a: Actor, amt: float, id: String, hs: bool, ap: float, from: Vect
 	if s and s is Bot and a.is_human: amt *= [.55, .8, 1.0, 1.1][diff]
 	if a.armor > 0 and zone != "leg" and (not hs or a.helmet) and id != "fall" and id != "fire":
 		var red := amt * ap; a.armor = maxf(0, a.armor - (amt - red) * .5); amt = red
-	amt = minf(amt, 500); a.hp -= amt; a.flinch = 1.0; a.hit_from = from; a.hit_hs = hs; a.body.hit_anim()
+	amt = minf(amt, 500); a.hp -= amt; a.flinch = 1.0; a.hit_from = from; a.hit_hs = hs; a.body.hit_anim(hs)
 	if s and s != a: a.hurt_by[s] = a.hurt_by.get(s, 0) + amt
 	a.on_hurt(from, amt, s)
 	if Net.on and a.peer > 1: Net.s_ev.rpc_id(a.peer, "hurt", [from, amt])

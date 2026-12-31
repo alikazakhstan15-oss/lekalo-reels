@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2chj22j4r525"
-path="res://.godot/imported/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg-9fba8870b241eeb5e63a541a72ba2e0f.ctex"
+path.s3tc="res://.godot/imported/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg-9fba8870b241eeb5e63a541a72ba2e0f.s3tc.ctex"
+path.etc2="res://.godot/imported/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg-9fba8870b241eeb5e63a541a72ba2e0f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "64a72bccee3011ba1dc01ccfd6decb50"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg"
-dest_files=["res://.godot/imported/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg-9fba8870b241eeb5e63a541a72ba2e0f.ctex"]
+dest_files=["res://.godot/imported/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg-9fba8870b241eeb5e63a541a72ba2e0f.s3tc.ctex", "res://.godot/imported/plastic_monobloc_chair_01_plastic_monobloc_chair_01_arm_1k.jpg-9fba8870b241eeb5e63a541a72ba2e0f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

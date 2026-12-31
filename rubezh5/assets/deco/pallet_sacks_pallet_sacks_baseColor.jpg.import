@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnbb7lyeaxvui"
-path="res://.godot/imported/pallet_sacks_pallet_sacks_baseColor.jpg-10b57f2cd511f5d25a2e5491ce36efb0.ctex"
+path.s3tc="res://.godot/imported/pallet_sacks_pallet_sacks_baseColor.jpg-10b57f2cd511f5d25a2e5491ce36efb0.s3tc.ctex"
+path.etc2="res://.godot/imported/pallet_sacks_pallet_sacks_baseColor.jpg-10b57f2cd511f5d25a2e5491ce36efb0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8214804a4eaf2af8b9c4c5fcf61fe1c3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/pallet_sacks_pallet_sacks_baseColor.jpg"
-dest_files=["res://.godot/imported/pallet_sacks_pallet_sacks_baseColor.jpg-10b57f2cd511f5d25a2e5491ce36efb0.ctex"]
+dest_files=["res://.godot/imported/pallet_sacks_pallet_sacks_baseColor.jpg-10b57f2cd511f5d25a2e5491ce36efb0.s3tc.ctex", "res://.godot/imported/pallet_sacks_pallet_sacks_baseColor.jpg-10b57f2cd511f5d25a2e5491ce36efb0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

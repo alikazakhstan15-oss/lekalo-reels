@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8gyauk0ps4s"
-path="res://.godot/imported/molot_material_baseColor.jpg-6dea8cc282ca96ce23411b5f493f6207.ctex"
+path.s3tc="res://.godot/imported/molot_material_baseColor.jpg-6dea8cc282ca96ce23411b5f493f6207.s3tc.ctex"
+path.etc2="res://.godot/imported/molot_material_baseColor.jpg-6dea8cc282ca96ce23411b5f493f6207.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ef984e2b09de1e4538a615a4abe50175"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/molot_material_baseColor.jpg"
-dest_files=["res://.godot/imported/molot_material_baseColor.jpg-6dea8cc282ca96ce23411b5f493f6207.ctex"]
+dest_files=["res://.godot/imported/molot_material_baseColor.jpg-6dea8cc282ca96ce23411b5f493f6207.s3tc.ctex", "res://.godot/imported/molot_material_baseColor.jpg-6dea8cc282ca96ce23411b5f493f6207.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

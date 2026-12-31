@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dsopeiw1wigl4"
+path.s3tc="res://.godot/imported/kogot_karambit_blade4.jpg-79767989c2b8bf08d6c3f8f75ed6111b.s3tc.ctex"
+path.etc2="res://.godot/imported/kogot_karambit_blade4.jpg-79767989c2b8bf08d6c3f8f75ed6111b.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "1a9c2bbcdffe5598e88af6fc9509fc99"
+}
+
+[deps]
+
+source_file="res://assets/w2/kogot_karambit_blade4.jpg"
+dest_files=["res://.godot/imported/kogot_karambit_blade4.jpg-79767989c2b8bf08d6c3f8f75ed6111b.s3tc.ctex", "res://.godot/imported/kogot_karambit_blade4.jpg-79767989c2b8bf08d6c3f8f75ed6111b.etc2.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0

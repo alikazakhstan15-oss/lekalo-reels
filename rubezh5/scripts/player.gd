@@ -1,4 +1,5 @@
 class_name Player extends Actor
+const VF := 60.0             # угол объектива, которым рисуются руки
 const K := 0.35              # модель оружия уменьшена и придвинута к камере: не проходит сквозь стены
 var cam: Camera3D
 var vm: Node3D
@@ -7,6 +8,9 @@ var vm_hands: VModel
 var rel_on := false
 var bob := 0.0
 var kick := 0.0
+var kick_h := 1.0
+var kick_s := 0.0
+var glow: OmniLight3D
 var land_dip := 0.0
 var shake_t := 0.0
 var swing := 0.0
@@ -43,12 +47,15 @@ func on_select() -> void:
 func scoped() -> bool: return ads and alive and wdef().has("scope") and draw_t <= 0
 func on_fire() -> void:
 	look_t = 0; var c: String = wdef().cls
-	if c == "knife": swing = 1.0; cut_b = not cut_b; vm_gun.play("slash" if cut_b else "stab", .06)
+	if c == "knife": swing = 1.0; cut_b = not cut_b; vm_gun.play("slash" if cut_b or not vm_gun.has("stab") else "stab", .05, .5)
 	else:
-		kick = 1.0; var h := {"sniper":1.6,"shotgun":1.4,"rifle":.55,"smg":.4,"pistol":.6}.get(c, 1.0) as float; sp[1] += Vector3(randf_range(-.12,.12), .06, .8) * h; sp[3] += Vector3(1.1, randf_range(-.7,.7), randf_range(-1.6,1.6)) * h
+		kick_h = {"sniper":2.4,"shotgun":2.0,"rifle":.75,"smg":.6,"pistol":1.15}.get(c, 1.0); kick = 1.0; kick_s = randf_range(-1, 1); sp[1] += Vector3(randf_range(-.10,.10), .05, .45) * kick_h; sp[3] += Vector3(.6, randf_range(-.5,.5), randf_range(-1.2,1.2)) * kick_h; _flash()
 		vm_gun.play("fire", .03, 60.0 / wdef().rpm if c in ["sniper", "shotgun"] else 0.0)
 	if wdef().cls == "sniper": ads = false
 func on_land(v: float) -> void: land_dip = clampf(-v * .008, 0, .09); sp[1].y += v * .05; sp[3].x += v * .12
+func _flash() -> void:
+	if glow == null: glow = OmniLight3D.new(); glow.light_color = Color(1,.62,.25); glow.omni_range = 1.1; glow.shadow_enabled = false; vm.add_child(glow)
+	glow.position = vm_gun.muzzle + Vector3(0, .10, .16); glow.light_energy = 3.2
 func shake(v: float) -> void: shake_t = maxf(shake_t, v * Game.cfg.shake)
 func muzzle_pos() -> Vector3: return vm_gun.global_transform * vm_gun.muzzle if vm_gun else eye()
 func on_hurt(from: Vector3, amt: float, _by) -> void:
@@ -110,7 +117,9 @@ func _process(dt: float) -> void:
 ## Ключи: время 0..1, сдвиг x y z, поворот (вверх, влево, крен)
 const CLIP := {
 	"draw_p": [[0, .02,-.26,.08, -.9,-.15,.35],[.35, .0,-.09,.02, -.32,-.05,.22],[.68, 0,.008,-.006, .05,0,-.05],[1, 0,0,0, 0,0,0]],
-	"look": [[0, 0,0,0, 0,0,0],[.14, -.05,.035,-.02, .10,.30,.42],[.36, -.055,.045,-.02, .13,.42,.62],[.46, -.055,.045,-.02, .13,.40,.58],[.60, -.045,.05,-.03, .20,-.12,-.42],[.82, -.045,.055,-.03, .24,-.17,-.52],[1, 0,0,0, 0,0,0]]}
+	"look": [[0, 0,0,0, 0,0,0],[.12, -.05,.03,-.05, .10,.62,.10],[.22, -.10,.055,-.09, .16,1.08,.16],[.50, -.105,.06,-.09, .19,1.13,.20],[.60, -.10,.06,-.09, .15,1.06,.10],[.80, -.10,.058,-.09, .17,1.10,.15],[.90, -.04,.02,-.04, .06,.45,-.06],[1, 0,0,0, 0,0,0]],
+	"look_p": [[0, 0,0,0, 0,0,0],[.14, -.04,.05,-.03, .16,.75,.18],[.42, -.045,.055,-.03, .20,.90,.26],[.56, -.02,.05,-.02, .16,-.15,-.55],[.80, -.02,.05,-.02, .20,-.22,-.66],[1, 0,0,0, 0,0,0]],
+	"look_k": [[0, 0,0,0, 0,0,0],[.12, -.02,.04,-.02, .55,.10,.10],[.30, -.03,.05,-.02, .70,.25,.20],[.48, -.03,.05,-.02, .70,-.55,-.10],[.66, -.03,.05,-.02, .62,.60,.35],[.84, -.02,.04,-.02, .50,.15,.10],[1, 0,0,0, 0,0,0]]}
 var sp := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]      # пружины: сдвиг, скорость, поворот, скорость
 var cyc := 0.0
 var look_t := 0.0
@@ -131,7 +140,7 @@ static func clip(n: String, t: float) -> Array:
 
 func _camera(dt: float) -> void:
 	dt = minf(dt, .05); var v := Vector2(velocity.x, velocity.z).length(); var fl := is_on_floor()
-	bob += dt * v * 1.62; kick = move_toward(kick, 0, dt * 8); land_dip = move_toward(land_dip, 0, dt * .35); shake_t = move_toward(shake_t, 0, dt * 2); thr = move_toward(thr, 0, dt * 3.4); work_t += dt
+	bob += dt * v * 1.62; kick *= exp(-dt * 15.0); land_dip = move_toward(land_dip, 0, dt * .35); shake_t = move_toward(shake_t, 0, dt * 2); thr = move_toward(thr, 0, dt * 3.4); work_t += dt
 	var g := v / SPEED if fl else 0.0; var lv := Basis(Vector3.UP, -yaw) * velocity / SPEED
 	cam.global_position = eye() + Vector3(0, absf(sin(bob)) * .022 * g - land_dip, 0)
 	var pv: float = Game.cfg.recoil_view; var sh := Vector2(randf_range(-1,1), randf_range(-1,1)) * shake_t * .035
@@ -141,16 +150,18 @@ func _camera(dt: float) -> void:
 	cam.fov = lerpf(cam.fov, f, minf(1, dt * 16)); vm.visible = not scoped()
 	if vm_gun == null: return
 	# руки рисуются более длинным объективом, чем мир: крупнее и без искажений
-	var z := tan(deg_to_rad(cam.fov / 2)) / tan(deg_to_rad(27)); vm.scale = Vector3(z, z, 1) * K
+	var z := tan(deg_to_rad(cam.fov / 2)) / tan(deg_to_rad(VF / 2)); vm.scale = Vector3(z, z, 1) * K
 	var d := wdef()
 	# пружины: инерция поворота камеры, шаги, прыжок, приземление, отдача
 	var dy := wrapf(yaw - last_y, -PI, PI) / dt; var dp := (pitch - last_p) / dt; last_y = yaw; last_p = pitch
 	var tp := Vector3(clampf(dy * .005, -.022, .022) - lv.x * .008, clampf(-dp * .004, -.018, .018) - clampf(velocity.y * .005, -.025, .025) * (0.0 if fl else 1.0) - land_dip * .45 - crouch * .008, absf(lv.z) * .012)
 	var tr := Vector3(clampf(-dp * .016, -.07, .07), clampf(-dy * .018, -.09, .09), clampf(dy * .016, -.1, .1) - lv.x * .055)
 	for i in [0, 2]: sp[i+1] += (((tp if i == 0 else tr) - sp[i]) * 190.0 - sp[i+1] * 18.0) * dt; sp[i] += sp[i+1] * dt
+	if glow: glow.light_energy = maxf(0, glow.light_energy - dt * 60)
 	var has_walk := vm_gun.has("walk"); var bk := g * (.45 if has_walk else 1.0)
 	var p: Vector3 = sp[0] + Vector3(sin(work_t * 1.3) * .001, sin(work_t * 1.9) * .0016, 0) + Vector3(sin(bob) * .009, -absf(cos(bob)) * .008, 0) * bk
 	var r: Vector3 = sp[2] + Vector3(cos(bob * 2) * .006, sin(bob) * .008, sin(bob) * .016) * bk
+	p += Vector3(kick_s * .004, .016, .046) * kick * kick_h; r += Vector3(.075, kick_s * .018, kick_s * .05) * kick * kick_h      # рывок назад и вверх, возврат за 0,13 с
 	# клипы модели
 	if reload_t > 0:
 		look_t = 0
@@ -168,7 +179,7 @@ func _camera(dt: float) -> void:
 	if look_t > 0:
 		look_t = maxf(0, look_t - dt / 3.6)
 		if trig or ads: look_t = 0
-		cl.append(clip("look", 1.0 - look_t))
+		cl.append(clip("look_k" if d.cls == "knife" else ("look_p" if d.cls == "pistol" else "look"), 1.0 - look_t))
 	if swing > 0: swing = maxf(0, swing - dt * 2.0)
 	for q2 in cl: p += q2[0]; r += q2[1]
 	var pv0 := Vector3(.10, -.16, -.30); vm_gun.transform = Transform3D(Basis.from_euler(r), pv0 + p) * Transform3D(Basis(), -pv0)

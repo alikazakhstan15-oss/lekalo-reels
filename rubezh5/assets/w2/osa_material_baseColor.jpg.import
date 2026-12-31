@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm66bdatui3o8"
-path="res://.godot/imported/osa_material_baseColor.jpg-663807d239e69cb20efdf7af14ce1ef9.ctex"
+path.s3tc="res://.godot/imported/osa_material_baseColor.jpg-663807d239e69cb20efdf7af14ce1ef9.s3tc.ctex"
+path.etc2="res://.godot/imported/osa_material_baseColor.jpg-663807d239e69cb20efdf7af14ce1ef9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8b4c407de64834bd36ede6af39b0724c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/w2/osa_material_baseColor.jpg"
-dest_files=["res://.godot/imported/osa_material_baseColor.jpg-663807d239e69cb20efdf7af14ce1ef9.ctex"]
+dest_files=["res://.godot/imported/osa_material_baseColor.jpg-663807d239e69cb20efdf7af14ce1ef9.s3tc.ctex", "res://.godot/imported/osa_material_baseColor.jpg-663807d239e69cb20efdf7af14ce1ef9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

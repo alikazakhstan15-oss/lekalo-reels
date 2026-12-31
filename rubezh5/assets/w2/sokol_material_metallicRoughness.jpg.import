@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mqyn3gonso2q"
-path="res://.godot/imported/sokol_material_metallicRoughness.jpg-9971394af13a2b3bbf52c0b2e4be7bb1.ctex"
+path.s3tc="res://.godot/imported/sokol_material_metallicRoughness.jpg-9971394af13a2b3bbf52c0b2e4be7bb1.s3tc.ctex"
+path.etc2="res://.godot/imported/sokol_material_metallicRoughness.jpg-9971394af13a2b3bbf52c0b2e4be7bb1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e49695b0027ff206087393ce1f866ab4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/w2/sokol_material_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/sokol_material_metallicRoughness.jpg-9971394af13a2b3bbf52c0b2e4be7bb1.ctex"]
+dest_files=["res://.godot/imported/sokol_material_metallicRoughness.jpg-9971394af13a2b3bbf52c0b2e4be7bb1.s3tc.ctex", "res://.godot/imported/sokol_material_metallicRoughness.jpg-9971394af13a2b3bbf52c0b2e4be7bb1.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

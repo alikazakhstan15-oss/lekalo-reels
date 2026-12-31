@@ -78,3 +78,17 @@ func act() -> void:
 	p.global_position = m.map.pos_of([39, 9]); p.yaw = .5; p.pitch = -.35
 	m.hud.btns[99] = "use"; await w(75)
 	await shot("act_plant")
+## Все стволы и ножи: SET=wp IDS=varan,kogot — покой, выстрел, осмотр
+func wp() -> void:
+	Game.skins.clear(); await go({"mode":"range","map":OS.get_environment("MAP") if OS.has_environment("MAP") else "hangar","diff":1}); var p = m.me; p.yaw += .2
+	for a in m.actors:
+		if a is Bot: a.set_physics_process(false)
+	await w(200)
+	for id in OS.get_environment("IDS").split(","):
+		if id in Weapons.KNIVES: p.slots[3] = {"id": id, "mag": 1, "res": 0, "skin": 0}; p.select(3, true)
+		else: p.give(id); p.select(Weapons.D[id].slot, true)
+		await w(85); await shot("wp_%s_0" % id); p.trig = true; p._fire(p.wdef()); await w(1 if p.wdef().cls != "knife" else 9); await shot("wp_%s_1" % id); p.trig = false; await w(60); p.inspect(); await w(70); await shot("wp_%s_2" % id); await w(160)
+func trn() -> void:
+	await go({"mode":"range","map":"train","diff":1}); var p = m.me; await w(150); await shot("tr_0")
+	p.give("varan"); await w(70); var o: Vector3 = p.eye(); var tg := Vector3(1.75 + 2 * 2.62, 3.85 - 2 * 1.42, 6.08); p.yaw = m.yaw_to(o, tg); p.pitch = asin((tg - o).normalized().y); await w(5); p._fire(p.wdef()); await w(1); await shot("tr_1"); print("print взял ", p.wid()); await w(70); await shot("tr_2")
+	var b = m.actors[1]; p.give("varan"); p.yaw = m.yaw_to(p.eye(), b.chest()); p.pitch = asin((b.chest() - p.eye()).normalized().y); await w(70); p.yaw = m.yaw_to(p.eye(), b.chest()); await w(1); p._fire(p.wdef()); await w(3); await shot("tr_3"); print("print цель ", b.hp, " ", m.train.info.text)

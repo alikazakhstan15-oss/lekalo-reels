@@ -33,7 +33,7 @@ func _stage() -> void:
 		var s := DirectionalLight3D.new(); s.rotation = q[0]; s.light_color = q[1]; s.light_energy = q[2]; s.shadow_enabled = q[3]; s.directional_shadow_max_distance = 9; add_child(s)
 
 func _hero() -> void:
-	hero = Body.new(); add_child(hero); hero.setup(0, 1); hero.rotation.y = PI; hero.rig.ready_ = 1.0; hero.set_process(false); hero.set_gun(gun_id, Game.skins.get(gun_id, 0)); hero.vis.queue_free(); hero.vis = null
+	hero = Body.new(); add_child(hero); hero.setup(1, 0); hero.rotation.y = PI; hero.rig.ready_ = 1.0; hero.set_process(false); hero.set_gun(gun_id, Game.skins.get(gun_id, 0)); hero.vis.queue_free(); hero.vis = null
 
 func _pic() -> void:
 	env.adjustment_enabled = true; env.adjustment_brightness = Game.cfg.gamma; env.adjustment_contrast = Game.cfg.contrast; env.adjustment_saturation = Game.cfg.sat
@@ -41,16 +41,21 @@ func _pic() -> void:
 func _process(dt: float) -> void:
 	t += dt; hero.visible = cur == "home"
 	if hero.visible: hero.rotation.y = PI + .18 + turn + sin(t * .4) * .06; hero.update(Vector2.ZERO, sin(t * .5) * .03, 0, dt); hero.rig.active = true
-	cam.position = Vector3(sin(t * .23) * .04, 1.38 + sin(t * .31) * .015, 3.75); cam.look_at(Vector3(0, 1.20, 0))
+	cam.h_offset = -.14; cam.position = Vector3(sin(t * .23) * .04, 1.38 + sin(t * .31) * .015, 3.75); cam.look_at(Vector3(0, 1.20, 0))
 
 func _page(n: String) -> void:
 	if cur == "net" and n != "net": Net.leave(); Net.stop_search()
-	cur = n; W = ui.size.x; X0 = maxf(44, (W - 1360) / 2)
+	cur = n; W = ui.size.x - SB; X0 = maxf(28, (W - 1400) / 2)
 	if page: page.queue_free()
-	page = Control.new(); page.set_anchors_preset(Control.PRESET_FULL_RECT); page.mouse_filter = 2; ui.add_child(page)
-	if n != "home": var sh := ColorRect.new(); sh.color = Color(.045, .052, .062, .90); sh.set_anchors_preset(Control.PRESET_FULL_RECT); page.add_child(sh)
+	page = Control.new(); page.position = Vector2(SB, 0); page.size = Vector2(W, ui.size.y); page.mouse_filter = 2; ui.add_child(page)
+	if n != "home":      # размытая карта за страницей
+		var bl := TextureRect.new(); bl.texture = _blur(); bl.stretch_mode = TextureRect.STRETCH_SCALE; bl.expand_mode = 1; bl.mouse_filter = 2; _put(bl, Vector2(-SB, 0), ui.size); var sh := ColorRect.new(); sh.color = Color(.035,.037,.04,.74); sh.mouse_filter = 2; _put(sh, Vector2(-SB, 0), ui.size)
 	_top()
 
+static var blur_t: Texture2D
+func _blur() -> Texture2D:
+	if blur_t == null: var im: Image = _img("bg/dune.jpg").get_image(); im.decompress(); im.convert(Image.FORMAT_RGB8); im.adjust_bcs(.9, 1.0, .35); im.resize(22, 12, Image.INTERPOLATE_LANCZOS); im.resize(640, 360, Image.INTERPOLATE_CUBIC); blur_t = ImageTexture.create_from_image(im)
+	return blur_t
 func _put(n: Control, p: Vector2, z := Vector2.ZERO) -> Control:
 	page.add_child(n); n.position = p; if z != Vector2.ZERO: n.size = z
 	return n
@@ -63,7 +68,7 @@ func _tile(p: Vector2, sz: Vector2, cb: Callable, paint: Callable, on := false) 
 	var b := UI.btn("", cb, 18, sz); _put(b, p, sz); _tstyle(b, on); b.draw.connect(func(): paint.call(b)); return b
 func _tstyle(b: Button, on := false) -> void:
 	b.add_theme_stylebox_override("normal", UI.sb(DK, 0, 2 if on else 1, UI.BLUE if on else LN)); b.add_theme_stylebox_override("hover", UI.sb(Color(.13,.15,.18,.9), 0, 1, Color(1,1,1,.25))); b.add_theme_stylebox_override("pressed", UI.sb(Color(.22,.26,.31,.95), 0, 2, UI.BLUE))
-func _txt(c: CanvasItem, p: Vector2, s: String, fs: int, col := Color.WHITE, al := 0, w := -1.0, head := true) -> void: c.draw_string(UI.head if head else ui.get_theme_default_font(), p, s, al, w, fs, col)
+func _txt(c: CanvasItem, p: Vector2, s: String, fs: int, col := Color.WHITE, al := 0, w := -1.0, head := true) -> void: c.draw_string(UI.head if head else UI.body, p, s, al, w, fs + (0 if fs > 16 else 2), col)
 func _title(s: String, sub := "", back := Callable()) -> void:
 	var x := X0
 	if back.is_valid(): _tile(Vector2(x, 82), Vector2(48, 48), back, func(b: Button): b.draw_polyline([Vector2(28,14), Vector2(18,24), Vector2(28,34)], Color.WHITE, 3, true)); x += 62
@@ -71,29 +76,39 @@ func _title(s: String, sub := "", back := Callable()) -> void:
 	if sub != "": _put(UI.lbl(sub, 16, GR), Vector2(x + z + 20, 97))
 
 ## ---------- верхняя панель ----------
-const TABS := [["ГЛАВНАЯ","home"],["ИНВЕНТАРЬ","inventory"],["АРСЕНАЛ","arsenal"],["ИГРАТЬ","play"],["ЯЩИКИ","shop"],["НАГРАДЫ","path"],["ДРУЗЬЯ","net"]]
-const PARENT := {"case":"shop","inspect":"inventory","stats":"home","clips":"home","credits":"home"}
+const SB := 104.0      # ширина боковой панели
+const TABS := [["ГЛАВНАЯ","home"],["ИГРАТЬ","play"],["ИНВЕНТАРЬ","inventory"],["АРСЕНАЛ","arsenal"],["ЯЩИКИ","shop"],["НАГРАДЫ","path"],["ДРУЗЬЯ","net"],["НАСТРОЙКИ","settings"]]
+const PARENT := {"case":"shop","inspect":"inventory","stats":"home","credits":"home"}
 func _top() -> void:
-	var bar := ColorRect.new(); bar.color = Color(.02,.025,.032,.86); _put(bar, Vector2.ZERO, Vector2(W, TOP)); var ln := ColorRect.new(); ln.color = Color(1,1,1,.07); _put(ln, Vector2(0, TOP - 1), Vector2(W, 1))
-	var me: String = PARENT.get(cur, cur); var un: int = Game.level() - Game.stats.claimed; var cw := 106.0; var pw := 158.0; var x := (W - cw * 6 - pw) / 2
-	for q in TABS:
-		var gp: bool = q[1] == "play"; var on: bool = me == q[1]; var w := pw if gp else cw
-		var b := UI.btn("", func(): call(q[1]), 20, Vector2(w, TOP)); _put(b, Vector2(x, 0), Vector2(w, TOP)); x += w
-		for st in ["normal","hover","pressed"]: b.add_theme_stylebox_override(st, UI.sb((UI.GRN if st == "normal" else UI.GRN.lightened(.12)) if gp else Color(1,1,1, (.11 if on else 0.0) if st == "normal" else .16), 0, 0))
+	var me: String = PARENT.get(cur, cur); var un: int = Game.level() - Game.stats.claimed
+	# слева: значок и подпись, выбранное голубым
+	var side := ColorRect.new(); side.color = Color(.03,.036,.046,.88); _put(side, Vector2(-SB, 0), Vector2(SB, ui.size.y)); var h := (ui.size.y - 70) / TABS.size()
+	var lg := Control.new(); lg.mouse_filter = 2; _put(lg, Vector2(-SB, 0)); lg.draw.connect(func(): lg.draw_polyline([Vector2(33, 20), Vector2(52, 50), Vector2(71, 20)], UI.LB, 7, true); lg.draw_line(Vector2(43, 20), Vector2(61, 20), Color.WHITE, 5))
+	for i in TABS.size():
+		var q: Array = TABS[i]; var on: bool = me == q[1]; var b := UI.btn("", func(): call(q[1]), 16, Vector2(SB, h)); _put(b, Vector2(-SB, 70 + i * h), Vector2(SB, h))
+		for st in ["normal","hover","pressed"]: b.add_theme_stylebox_override(st, UI.sb(Color(UI.LB, .13) if on else Color(1,1,1, 0.0 if st == "normal" else .10), 0, 0))
 		b.draw.connect(func():
-			_txt(b, Vector2(0, 43 if gp else 41), q[0], 28 if gp else 18, Color.WHITE if on or gp else Color(.72,.77,.83), 1, w)
-			if on: b.draw_rect(Rect2(0, TOP - 4, w, 4), Color(.75,1,.6) if gp else Color.WHITE)
-			if q[1] == "path" and un > 0: b.draw_circle(Vector2(w - 12, 16), 10, UI.ACC); _txt(b, Vector2(w - 22, 22), str(un), 14, Color(.1,.07,.02), 1, 20))
-	var gear := UI.btn("", settings, 18, Vector2(58, TOP)); _put(gear, Vector2(X0 - 34, 0), Vector2(58, TOP)); for st in ["normal","hover","pressed"]: gear.add_theme_stylebox_override(st, UI.sb(Color(1,1,1,.11 if cur == "settings" else (0.0 if st == "normal" else .16)), 0, 0))
-	gear.draw.connect(func():
-		var c := Vector2(29, 33); gear.draw_arc(c, 8, 0, TAU, 24, Color.WHITE, 4.5, true)
-		for i in 8: var o := Vector2.from_angle(TAU * i / 8); gear.draw_line(c + o * 9, c + o * 14, Color.WHITE, 4.5))
-	var lg := Control.new(); lg.mouse_filter = 2; _put(lg, Vector2(X0 + 34, 0)); lg.draw.connect(func():
-		if x - W / 2 < W / 2 - 230: _txt(lg, Vector2(0, 33), "VANTA", 21); _txt(lg, Vector2(0, 53), "STRIKE", 21, UI.BLUE))
-	var rt := Control.new(); rt.mouse_filter = 2; _put(rt, Vector2(W - X0 - 176, 0)); rt.draw.connect(func():
-		rt.draw_circle(Vector2(20, 33), 9, UI.ACC); rt.draw_circle(Vector2(20, 33), 4.5, Color(.45,.25,.04)); _txt(rt, Vector2(35, 40), str(Game.stats.coins), 20, UI.ACC); badge(rt, Vector2(122, 33), 15, Game.rank_i())
-		var p := PackedVector2Array(); for i in 7: p.append(Vector2(168, 31) + Vector2(sin(TAU * i / 6), cos(TAU * i / 6)) * 20)
-		rt.draw_polyline(p, Color(.8,.88,.95,.9), 1.6, true); _txt(rt, Vector2(148, 38), str(Game.level()), 18, Color.WHITE, 1, 40); rt.draw_rect(Rect2(148, 56, 40, 3), Color(1,1,1,.18)); rt.draw_rect(Rect2(148, 56, 40 * _xp(), 3), UI.BLUE))
+			var col := UI.LB if on else Color(.74,.79,.86); _icon(b, q[1], Vector2(SB / 2, h / 2 - 11), col); _txt(b, Vector2(0, h / 2 + 28), q[0], 15, col, 1, SB)
+			if on: b.draw_rect(Rect2(0, 0, 4, h), UI.LB)
+			if q[1] == "path" and un > 0: b.draw_circle(Vector2(SB / 2 + 24, h / 2 - 26), 10, UI.ACC); _txt(b, Vector2(SB / 2 + 14, h / 2 - 20), str(un), 15, Color(.1,.07,.02), 1, 20))
+	# сверху справа: жетоны, уровень, звание
+	var rt := Control.new(); rt.mouse_filter = 2; _put(rt, Vector2(W - X0 - 330, 14)); rt.draw.connect(func():
+		rt.draw_rect(Rect2(0, 0, 150, 40), Color(.03,.036,.046,.78)); rt.draw_circle(Vector2(22, 20), 10, UI.ACC); rt.draw_circle(Vector2(22, 20), 5, Color(.45,.25,.04)); _txt(rt, Vector2(40, 28), str(Game.stats.coins), 24)
+		rt.draw_rect(Rect2(196, 0, 134, 40), Color(.03,.036,.046,.78)); badge(rt, Vector2(218, 20), 14, Game.rank_i()); _txt(rt, Vector2(242, 23), "УРОВЕНЬ %d" % Game.level(), 18); rt.draw_rect(Rect2(242, 29, 78, 4), Color(1,1,1,.18)); rt.draw_rect(Rect2(242, 29, 78 * _xp(), 4), UI.LB))
+	var pl := UI.btn("+", shop, 28, Vector2(40, 40)); _put(pl, Vector2(W - X0 - 180, 14), Vector2(40, 40)); for st in ["normal","hover","pressed"]: pl.add_theme_stylebox_override(st, UI.sb(UI.GRN if st == "normal" else UI.GRN.lightened(.15), 0, 0, Color(), 0))
+func _icon(c: CanvasItem, n: String, o: Vector2, k: Color) -> void:
+	match n:
+		"home": c.draw_colored_polygon([o + Vector2(-17,0), o + Vector2(0,-16), o + Vector2(17,0)], k); c.draw_rect(Rect2(o + Vector2(-11,1), Vector2(8,14)), k); c.draw_rect(Rect2(o + Vector2(3,1), Vector2(8,14)), k); c.draw_rect(Rect2(o + Vector2(-11,1), Vector2(22,5)), k)
+		"inventory": c.draw_rect(Rect2(o + Vector2(-14,-7), Vector2(28,22)), k); c.draw_rect(Rect2(o + Vector2(-7,-14), Vector2(14,9)), k, false, 3); c.draw_rect(Rect2(o + Vector2(-14,1), Vector2(28,2)), Color(.03,.04,.05))
+		"arsenal": c.draw_rect(Rect2(o + Vector2(-19,-8), Vector2(38,6)), k); c.draw_colored_polygon([o + Vector2(-17,-2), o + Vector2(-6,-2), o + Vector2(-10,12), o + Vector2(-18,12)], k); c.draw_colored_polygon([o + Vector2(0,-2), o + Vector2(7,-2), o + Vector2(10,11), o + Vector2(4,11)], k)
+		"play": c.draw_colored_polygon([o + Vector2(-11,-16), o + Vector2(16,0), o + Vector2(-11,16)], k)
+		"shop": c.draw_rect(Rect2(o + Vector2(-16,-12), Vector2(32,9)), k); c.draw_rect(Rect2(o + Vector2(-16,-1), Vector2(32,15)), k); c.draw_rect(Rect2(o + Vector2(-4,-6), Vector2(8,10)), Color(.03,.04,.05)); c.draw_rect(Rect2(o + Vector2(-2,-4), Vector2(4,6)), k)
+		"path": c.draw_colored_polygon([o + Vector2(-11,-15), o + Vector2(11,-15), o + Vector2(8,1), o + Vector2(0,6), o + Vector2(-8,1)], k); c.draw_rect(Rect2(o + Vector2(-2,4), Vector2(4,7)), k); c.draw_rect(Rect2(o + Vector2(-9,11), Vector2(18,4)), k)
+		"net":
+			for x in [-10, 10]: c.draw_circle(o + Vector2(x, -7), 6, k); c.draw_colored_polygon([o + Vector2(x - 10, 13), o + Vector2(x - 7, 2), o + Vector2(x + 7, 2), o + Vector2(x + 10, 13)], k)
+		"settings":
+			c.draw_arc(o, 8, 0, TAU, 24, k, 5, true)
+			for i in 8: var d := Vector2.from_angle(TAU * i / 8); c.draw_line(o + d * 9, o + d * 15, k, 5)
 func _xp() -> float: return clampf(float(Game.stats.xp - Game.xp_for(Game.level())) / maxf(1, Game.xp_for(Game.level() + 1) - Game.xp_for(Game.level())), 0, 1)
 
 ## ---------- главная ----------
@@ -108,7 +123,7 @@ func home() -> void:
 	_tile(Vector2(X0, 204), Vector2(cw, 232), func(): case(ci), func(b: Button):
 		b.draw_texture_rect(_grad(Color(Weapons.CASES[ci].c)), Rect2(1, 1, cw - 2, 230), false); b.draw_texture_rect(_case_tex(ci), Rect2(14, 6, 272, 170), false); b.draw_rect(Rect2(0, 180, cw, 52), Color(.02,.025,.03,.7))
 		_txt(b, Vector2(14, 203), Weapons.CASES[ci].name.to_upper(), 19); _txt(b, Vector2(14, 223), "Можно открыть: %d" % n if n else "%d жетонов" % Weapons.CASES[ci].price, 14, Color(.6,.95,.5) if n else UI.ACC, 0, -1, false))
-	_row(Vector2(X0, 446), cw, "ХАЙЛАЙТЫ", "Лучшие моменты твоих матчей", clips); _row(Vector2(X0, 514), cw, "ТРЕНИРОВКА", "Полигон со всем оружием", func(): Game.start({"mode":"range","map":"hangar","diff":1})); _row(Vector2(X0, 582), cw, "ОБ ИГРЕ", "Авторы моделей и звуков", credits)
+	_row(Vector2(X0, 446), cw, "ТРЕНИРОВКА", "Стена с оружием, мишени, реакция", func(): Game.start({"mode":"range","map":"train","diff":1})); _row(Vector2(X0, 514), cw, "ОБ ИГРЕ", "Авторы моделей и звуков", credits)
 	_tile(Vector2(rx, 90), Vector2(cw, 262), play, func(b: Button):
 		b.draw_texture_rect(_img("bg/%s.jpg" % L.map), Rect2(1, 1, cw - 2, 168), false); b.draw_rect(Rect2(1, 1, cw - 2, 30), Color(.02,.025,.03,.6)); _txt(b, Vector2(14, 23), "БЫСТРЫЙ МАТЧ", 17); _txt(b, Vector2(14, 160), Game.MAPS[L.map].name.to_upper(), 28))
 	var go := UI.primary("В БОЙ", func(): Game.start(L.duplicate()), 26, Vector2(cw - 24, 50)); go.add_theme_font_override("font", UI.head); _put(go, Vector2(rx + 12, 292), Vector2(cw - 24, 50)); var ml := UI.lbl("%s, боты: %s" % [Game.MODES[L.mode].name, Game.DIFFS[L.diff].to_lower()], 15, GR); _put(ml, Vector2(rx + 14, 264))
@@ -116,10 +131,10 @@ func home() -> void:
 		_txt(b, Vector2(14, 30), "ОТРЯД", 18); _txt(b, Vector2(14, 30), "Wi-Fi", 14, GR, 2, cw - 28, false)
 		for i in 5:
 			var r := Rect2(14 + i * 55, 44, 50, 50); b.draw_rect(r, Color(1,1,1,.06)); b.draw_rect(r, Color(1,1,1,.16), false, 1); var c := r.get_center()
-			if i == 0: b.draw_texture_rect(_img("icons/av_ranger.png"), r, false); b.draw_rect(Rect2(r.position + Vector2(0, 47), Vector2(50, 3)), UI.BLUE)
+			if i == 0: b.draw_texture_rect(_img("icons/av_fighter_ct.png"), r, false); b.draw_rect(Rect2(r.position + Vector2(0, 47), Vector2(50, 3)), UI.BLUE)
 			else: b.draw_line(c - Vector2(8,0), c + Vector2(8,0), GR, 2); b.draw_line(c - Vector2(0,8), c + Vector2(0,8), GR, 2)
 		_txt(b, Vector2(14, 128), "Позвать друзей: вместе или друг против друга", 13, GR, 0, cw - 20, false))
-	_row(Vector2(rx, 522), cw, "СТАТИСТИКА", "Матчей %d, побед %d%%" % [s.games, 100 * s.wins / maxi(1, s.games)], stats); _row(Vector2(rx, 590), cw, "НАСТРОЙКИ", "Управление, прицел, картинка", settings)
+	_row(Vector2(rx, 522), cw, "СТАТИСТИКА", "Матчей %d, побед %d%%" % [s.games, 100 * s.wins / maxi(1, s.games)], stats); pass
 	var np := Control.new(); np.mouse_filter = 2; _put(np, Vector2(W / 2 - 150, 626)); np.draw.connect(func(): var g = Weapons.D[gun_id].name + (" «%s»" % Weapons.SKINS[Game.skins.get(gun_id, 0)].name if Game.skins.get(gun_id, 0) else ""); np.draw_rect(Rect2(0, 0, 300, 58), DK); np.draw_rect(Rect2(0, 56, 300, 2), Weapons.RCOL[Weapons.SKINS[Game.skins.get(gun_id, 0)].r]); _txt(np, Vector2(0, 27), Game.cfg.nick, 22, Color.WHITE, 1, 300); _txt(np, Vector2(0, 47), g, 14, GR, 1, 300, false))
 	if Game.notice != "": toast(Game.notice); Game.notice = ""
 	if Game.open_page != "": var p := Game.open_page; Game.open_page = ""; call(p)
@@ -151,7 +166,7 @@ func _gun_work() -> void:
 	gv = Case3D.stage(Vector2i(400, 200)); gv.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(gv); var cm: Camera3D = gv.get_node("Cam"); cm.projection = Camera3D.PROJECTION_ORTHOGONAL; cm.rotation = Vector3.ZERO
 	while is_inside_tree():
 		if gun_q.is_empty(): await get_tree().process_frame; continue
-		var k: String = gun_q[0]; var a := k.split(":"); var g := Weapons.make_model(a[0], int(a[1])); gv.add_child(g); g.rotation = Vector3(0, PI/2 + .22, .30) if a[0] != "knife" else Vector3(0, PI/2, .5); var b := _bb(g)
+		var k: String = gun_q[0]; var a := k.split(":"); var g := Weapons.make_model(a[0], int(a[1])); gv.add_child(g); g.rotation = Vector3(0, PI/2 + .22, .30) if Weapons.D[a[0]].cls != "knife" else Vector3(0, PI/2, .5); var b := _bb(g)
 		cm.position = Vector3(b.get_center().x, b.get_center().y, 5); cm.size = maxf(b.size.y * 1.06, b.size.x * 1.03 * .5); gv.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
 		if not is_inside_tree(): return
@@ -209,7 +224,7 @@ func _chips(p: Vector2, names: Array, sel: int, cb: Callable) -> void:
 var inv := 0
 func inventory() -> void:
 	_page("inventory"); var F := [[], ["pistol"], ["smg","shotgun"], ["rifle"], ["sniper"], ["knife"], []]; var it := []
-	for id in Weapons.ORDER + ["knife"]:
+	for id in Weapons.ORDER + Weapons.KNIVES:
 		if inv == 6 or F[inv].size() and not Weapons.D[id].cls in F[inv]: continue
 		for i in range(1, Weapons.SKINS.size()):
 			if Game.has(id, i): it.append([id, i])
@@ -217,17 +232,17 @@ func inventory() -> void:
 	_title("ИНВЕНТАРЬ", "Предметов: %d" % (it.size() + cs.size())); _chips(Vector2(X0, 138), ["ВСЁ","ПИСТОЛЕТЫ","ПП И ДРОБОВИКИ","ВИНТОВКИ","СНАЙПЕРСКИЕ","НОЖИ","ЯЩИКИ"], inv, func(i): inv = i; inventory())
 	var n := 6; var cw := (W - X0 * 2 - 12 * (n - 1) - 14) / n; var g := _scroll(Vector2(X0, 192), Vector2(W - X0 * 2, 516), n); var z := Vector2(cw, cw * .62 + 44)
 	for i in cs: g.add_child(case_card(i, z, Game.stats["case%d" % i], func(): case(i)))
-	for q in it: g.add_child(item(q[0], q[1], z, func(): inspect(q[0], q[1], inventory), Game.skins.get(q[0], 0) == q[1]))
+	for q in it: g.add_child(item(q[0], q[1], z, func(): inspect(q[0], q[1], inventory), Game.skins.get(q[0], 0) == q[1] and (not q[0] in Weapons.KNIVES or Game.cfg.knife == q[0])))
 	if it.is_empty() and cs.is_empty(): _put(UI.lbl("Здесь пусто. Раскраски выпадают из ящиков и даются за уровни", 19, GR), Vector2(X0, 220)); _put(UI.primary("К ящикам", shop, 20, Vector2(200, 52)), Vector2(X0, 264))
 
 ## Снаряжение: колонки по видам, на каждой карточке надетая раскраска
 func arsenal() -> void:
 	if preview >= 0: var q := preview; preview = -1; inspect(gun_id, q, shop); return
 	_page("arsenal"); _title("АРСЕНАЛ", "Нажми на оружие, чтобы осмотреть его и сменить раскраску"); var gp := 14.0; var cw := (W - X0 * 2 - gp * 4) / 5
-	var C := [["ПИСТОЛЕТЫ", ["iskra","sokol","kobalt"]], ["ПП И ДРОБОВИКИ", ["osa","ritm","molot","grom"]], ["ВИНТОВКИ", ["bars","varan","grifon"]], ["СНАЙПЕРСКИЕ", ["strizh","arktika"]], ["НОЖ", ["knife"]]]
+	var C := [["ПИСТОЛЕТЫ", ["iskra","sokol","kobalt"]], ["ПП И ДРОБОВИКИ", ["osa","ritm","molot","grom"]], ["ВИНТОВКИ", ["bars","varan","grifon"]], ["СНАЙПЕРСКИЕ", ["strizh","arktika"]], ["НОЖИ", Weapons.KNIVES]]
 	for c in 5:
 		var l := UI.lbl(C[c][0], 17, GR); l.add_theme_font_override("font", UI.head); _put(l, Vector2(X0 + c * (cw + gp), 138))
-		for r in C[c][1].size(): var id: String = C[c][1][r]; var i: int = Game.skins.get(id, 0); _put(item(id, i, Vector2(cw, 126), func(): inspect(id, i, arsenal)), Vector2(X0 + c * (cw + gp), 170 + r * 134))
+		for r in C[c][1].size(): var id: String = C[c][1][r]; var i: int = Game.skins.get(id, 0); _put(item(id, i, Vector2(cw, 126 if c < 4 else 100), func(): inspect(id, i, arsenal), c == 4 and Game.cfg.knife == id), Vector2(X0 + c * (cw + gp), 170 + r * (134 if c < 4 else 107)))
 
 ## Живая модель на весь экран: крутится сама и пальцем
 func _viewer(par: Control, r: Rect2, id: String, i: int) -> Node3D:
@@ -237,6 +252,10 @@ func _viewer(par: Control, r: Rect2, id: String, i: int) -> Node3D:
 		if e is InputEventMouseMotion and e.button_mask or e is InputEventScreenDrag: h.rotate_y(e.relative.x * .008); h.rotation.x = clampf(h.rotation.x + e.relative.y * .005, -.9, .9); st.v = 0.0)
 	var tm := Timer.new(); tm.wait_time = .016; tm.autostart = true; vc.add_child(tm); tm.timeout.connect(func(): st.t += .016; if st.v > 0: h.rotation.y = PI/2 + .25 + sin(st.t * .6) * .6); return h
 
+func _equip(id: String, i: int, back: Callable) -> void:
+	Game.skins[id] = i
+	if id in Weapons.KNIVES: Game.cfg.knife = id
+	Game.save(); inspect(id, i, back)
 func inspect(id: String, i: int, back: Callable) -> void:
 	_page("inspect"); gun_id = id; var d: Dictionary = Weapons.D[id]; var s: Dictionary = Weapons.SKINS[i]; var rc: Color = Weapons.RCOL[s.r]; var ok: bool = Game.has(id, i)
 	var gl := TextureRect.new(); var gt := GradientTexture2D.new(); var g := Gradient.new(); g.set_color(0, Color(rc.lerp(Color(.6,.68,.78), .5), .30)); g.set_color(1, Color(0,0,0,0)); gt.gradient = g; gt.fill = 1; gt.fill_from = Vector2(.5,.5); gt.fill_to = Vector2(1,.5); gl.texture = gt; gl.expand_mode = 1; gl.mouse_filter = 2; _put(gl, Vector2(W/2 - 560, 60), Vector2(1120, 520))
@@ -245,10 +264,10 @@ func inspect(id: String, i: int, back: Callable) -> void:
 	var h := Control.new(); h.mouse_filter = 2; _put(h, Vector2(W/2 - 300, 76)); h.draw.connect(func(): _txt(h, Vector2(0, 32), d.name + (" | " + s.name if i else ""), 30, Color.WHITE, 1, 600); h.draw_rect(Rect2(200, 44, 200, 3), rc); _txt(h, Vector2(0, 66), Weapons.RARITY[s.r] if i else "Базовая", 15, rc.lightened(.2), 1, 600, false))
 	var x := X0
 	for q in [["УРОН", "%d" % (d.dmg * d.pel)], ["ТЕМП", "%d в/мин" % d.rpm], ["МАГАЗИН", str(d.mag)], ["ПРОБИТИЕ", "%d%%" % (d.ap * 100)], ["ОТДАЧА", "%.1f°" % d.pat[1]]]:
-		if id == "knife" and q[0] in ["МАГАЗИН","ОТДАЧА"]: continue
+		if d.cls == "knife" and q[0] in ["МАГАЗИН","ОТДАЧА"]: continue
 		var c := Control.new(); c.mouse_filter = 2; _put(c, Vector2(x, 512)); c.draw.connect(func(): _txt(c, Vector2(0, 12), q[0], 13, GR); _txt(c, Vector2(0, 38), q[1], 22)); x += 118
-	var on: bool = Game.skins.get(id, 0) == i; var b2: Button
-	if ok: b2 = UI.primary("НАДЕТО" if on else "НАДЕТЬ", func(): Game.skins[id] = i; Game.save(); inspect(id, i, back), 22, Vector2(220, 52)); b2.disabled = on
+	var on: bool = Game.skins.get(id, 0) == i and (d.cls != "knife" or Game.cfg.knife == id); var b2: Button
+	if ok: b2 = UI.primary("НАДЕТО" if on else "НАДЕТЬ", _equip.bind(id, i, back), 22, Vector2(220, 52)); b2.disabled = on
 	else: b2 = UI.btn("ЕСТЬ В ЯЩИКАХ", shop, 20, Vector2(220, 52))
 	b2.add_theme_font_override("font", UI.head); _put(b2, Vector2(W - X0 - 220, 506), Vector2(220, 52))
 	var sc := ScrollContainer.new(); sc.vertical_scroll_mode = 0; _put(sc, Vector2(X0, 574), Vector2(W - X0 * 2, 138)); var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 8); sc.add_child(hb); var o := range(Weapons.SKINS.size()); o.sort_custom(func(a, b): return int(Game.has(id, a)) * 100 - a > int(Game.has(id, b)) * 100 - b)
@@ -263,7 +282,7 @@ func shop() -> void:
 			b.draw_texture_rect(_grad(Color(c.c)), Rect2(1, 1, cw - 2, 212), false); var w := minf(cw - 20, 330); b.draw_texture_rect(_case_tex(i), Rect2((cw - w) / 2, 106 - w / 3.2, w, w / 1.6), false); b.draw_rect(Rect2(1, 211, cw - 2, 3), Color(c.c).lightened(.3))
 			_txt(b, Vector2(16, 243), c.name.to_upper(), 21); _txt(b, Vector2(16, 262), "У тебя: %d" % n, 14, Color(.6,.95,.5) if n else GR, 0, -1, false); b.draw_circle(Vector2(cw - 78, 241), 8, UI.ACC); b.draw_circle(Vector2(cw - 78, 241), 4, Color(.45,.25,.04)); _txt(b, Vector2(cw - 64, 249), str(c.price), 21, UI.ACC))
 	var l := UI.lbl("ВИТРИНА ДНЯ", 20); l.add_theme_font_override("font", UI.head); _put(l, Vector2(X0, 424)); _put(UI.lbl("Обновится завтра", 14, GR), Vector2(X0 + 130, 430))
-	var r := RandomNumberGenerator.new(); r.seed = hash(Time.get_date_string_from_system()); var ids: Array = Weapons.ORDER + ["knife"]; var iw := (W - X0 * 2 - 60) / 6
+	var r := RandomNumberGenerator.new(); r.seed = hash(Time.get_date_string_from_system()); var ids: Array = Weapons.ORDER + Weapons.KNIVES; var iw := (W - X0 * 2 - 60) / 6
 	for k in 6:
 		var id: String = ids[r.randi() % ids.size()]; var sk := r.randi_range(1, Weapons.SKINS.size() - 1); var pr: int = Weapons.RPRICE[Weapons.SKINS[sk].r]; var own: bool = Game.has(id, sk); var x := X0 + k * (iw + 12)
 		_put(item(id, sk, Vector2(iw, 166), func(): inspect(id, sk, shop)), Vector2(x, 460)); var b := UI.btn("Куплено" if own else str(pr), func(): Game.stats.coins -= pr; Game.grant(id, sk); Game.skins[id] = sk; Game.save(); Sfx.ui("buy"); shop(); toast("%s «%s» надето" % [Weapons.D[id].name, Weapons.SKINS[sk].name]), 18, Vector2(iw, 44)); b.disabled = own or Game.stats.coins < pr
@@ -342,6 +361,8 @@ func path() -> void:
 ## ---------- матч ----------
 func play() -> void:
 	_page("play"); var L := Game.last; if L.mode == "bomb" and L.map == "hangar": L.map = "bazar"
+	if L.mode == "range": L.map = "train"
+	elif L.map == "train": L.map = "dune"
 	_title("ВЫБОР МАТЧА", "Одиночный матч с ботами. С друзьями — вкладка «Друзья»"); var ks := Game.MODES.keys(); var n := ks.size(); var mw := (W - X0 * 2 - 10 * (n - 1)) / n
 	for i in n:
 		var k: String = ks[i]; var on: bool = L.mode == k; var b := _tile(Vector2(X0 + i * (mw + 10), 140), Vector2(mw, 128), func(): L.mode = k; play(), func(b: Button):
@@ -349,11 +370,11 @@ func play() -> void:
 			if on: b.draw_rect(Rect2(0, 0, mw, 4), UI.BLUE)
 			, on)
 		var d := UI.lbl(Game.MODES[k].desc, 13, GR); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.position = Vector2(12, 40); d.custom_minimum_size.x = mw - 22; d.size = Vector2(mw - 22, 84); d.mouse_filter = 2; b.add_child(d)
-	var ms := Game.MAPS.keys(); var cw := (W - X0 * 2 - 28) / 3
+	var ms := Game.MAPS.keys().filter(func(k): return (k == "train") == (L.mode == "range")); var cw := (W - X0 * 2 - 42) / 4
 	for i in ms.size():
 		var k: String = ms[i]; var on: bool = L.map == k; var no: bool = k == "hangar" and L.mode == "bomb"
 		var b := _tile(Vector2(X0 + i * (cw + 14), 278), Vector2(cw, 212), func(): L.map = k; play(), func(b: Button):
-			var q := Color(.35,.35,.38) if no else (Color.WHITE if on else Color(.62,.64,.68)); b.draw_texture_rect_region(_img("bg/%s.jpg" % k), Rect2(2, 2, cw - 4, 208), Rect2(0, 0, 640, minf(360, 640 * 208 / (cw - 4))), q); b.draw_rect(Rect2(2, 152, cw - 4, 58), Color(.02,.025,.03,.72)); b.draw_texture_rect(_mini(k), Rect2(cw - 66, 10, 54, 54), false, Color(1,1,1,.85))
+			var q := Color(.35,.35,.38) if no else (Color.WHITE if on else Color(.62,.64,.68)); b.draw_texture_rect_region(_img("bg/%s.jpg" % k), Rect2(2, 2, cw - 4, 208), Rect2(maxf(0, 320 - 180 * (cw - 4) / 208), 0, minf(640, 360 * (cw - 4) / 208), minf(360, 640 * 208 / (cw - 4))), q); b.draw_rect(Rect2(2, 152, cw - 4, 58), Color(.02,.025,.03,.72)); b.draw_texture_rect(_mini(k), Rect2(cw - 66, 10, 54, 54), false, Color(1,1,1,.85))
 			_txt(b, Vector2(16, 180), Game.MAPS[k].name.to_upper(), 24, q); _txt(b, Vector2(16, 200), "Без точек для заряда" if no else Game.MAPS[k].desc, 13, GR, 0, cw - 26, false)
 			if on: b.draw_rect(Rect2(1, 1, cw - 2, 210), Color(.55,.9,.4), false, 3); b.draw_circle(Vector2(26, 26), 13, Color(.35,.65,.25)); b.draw_polyline([Vector2(20,26), Vector2(25,31), Vector2(33,20)], Color.WHITE, 3, true)
 			); b.disabled = no; b.add_theme_stylebox_override("disabled", UI.sb(DK, 0, 1, LN))
@@ -385,7 +406,7 @@ func net() -> void:
 	_title("ИГРА С ДРУЗЬЯМИ", "", (func(): Net.leave(); net()) if Net.on else Callable()); var v := _box(Vector2(X0, 142), Vector2(W - X0 * 2, 558))
 	if Net.on: _lobby(v); return
 	v.add_child(UI.lbl("Все телефоны должны быть в одной сети Wi-Fi или подключены к точке доступа одного из вас. Можно играть вместе против ботов или друг против друга", 16, Color(.7,.75,.82))); v.get_child(-1).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(UI.row("Режим", UI.opts(["Закладка","Командный","Каждый за себя","Гонка","Оборона"], ["bomb","tdm","ffa","race","waves"].find(nmode), func(i): nmode = ["bomb","tdm","ffa","race","waves"][i], 16))); v.add_child(UI.row("Карта", UI.opts(["Базар","Порт 17","Ангар"], ["bazar","port","hangar"].find(nmap), func(i): nmap = ["bazar","port","hangar"][i], 16))); v.add_child(UI.row("Сложность ботов", UI.opts(Game.DIFFS, Game.last.diff, func(i): Game.last.diff = i, 16)))
+	v.add_child(UI.row("Режим", UI.opts(["Закладка","Командный","Каждый за себя","Гонка","Оборона"], ["bomb","tdm","ffa","race","waves"].find(nmode), func(i): nmode = ["bomb","tdm","ffa","race","waves"][i], 16))); v.add_child(UI.row("Карта", UI.opts(["Дюна","Базар","Порт 17","Ангар"], ["dune","bazar","port","hangar"].find(nmap), func(i): nmap = ["dune","bazar","port","hangar"][i], 16))); v.add_child(UI.row("Сложность ботов", UI.opts(Game.DIFFS, Game.last.diff, func(i): Game.last.diff = i, 16)))
 	v.add_child(UI.primary("Создать игру", func():
 		if nmode == "bomb" and nmap == "hangar": nmap = "bazar"; toast("В Ангаре нет точек для заряда, выбран Базар")
 		Net.stop_search(); Net.create({"mode": nmode, "map": nmap, "diff": Game.last.diff, "rounds": 7, "side": 0}); net(), 22, Vector2(0, 58)))
@@ -413,16 +434,6 @@ func _lobby(v: VBoxContainer) -> void:
 func settings() -> void:
 	_page("settings"); _title("НАСТРОЙКИ"); var v := _box(Vector2(X0, 138), Vector2(W - X0 * 2, 566)); var s := UI.settings(_pic, func():
 		var l := LayoutEdit.new(); l.done = func(): pass; ui.add_child(l)); s.size_flags_vertical = 3; v.add_child(s)
-
-func clips() -> void:
-	_page("clips"); _title("ХАЙЛАЙТЫ", "", home); var v := _box(Vector2(X0, 142), Vector2(W - X0 * 2, 558)); v.add_child(UI.lbl("Игра сама сохраняет серии убийств, ножи, прострелы и победы в одиночку. Чтобы поделиться, включи запись экрана телефона", 15, Color(.7,.75,.82))); v.get_child(-1).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var sc := ScrollContainer.new(); sc.size_flags_vertical = 3; sc.horizontal_scroll_mode = 0; v.add_child(sc); var l := VBoxContainer.new(); l.size_flags_horizontal = 3; l.add_theme_constant_override("separation", 8); sc.add_child(l); var any := false
-	for f in Replay.files():
-		var c := Replay.read(f)
-		if c.is_empty(): continue
-		any = true; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); l.add_child(h)
-		var b := UI.btn("%s\n%s, %s, %s" % [c.title, c.nick, Game.MAPS[c.map].name, c.time], func(): Game.start({"mode": c.mode, "map": c.map, "clip": Replay.read(f)}), 18, Vector2(0, 66)); b.alignment = 0; b.size_flags_horizontal = 3; h.add_child(b); h.add_child(UI.btn("Удалить", func(): DirAccess.remove_absolute(Replay.DIR + "/" + f); clips(), 16, Vector2(100, 66)))
-	if not any: l.add_child(UI.lbl("Пока пусто. Сделай двойное убийство, и клип появится здесь", 19))
 
 func stats() -> void:
 	_page("stats"); _title("СТАТИСТИКА", "", home); var v := _box(Vector2(X0, 142), Vector2(620, 0)); var s := Game.stats

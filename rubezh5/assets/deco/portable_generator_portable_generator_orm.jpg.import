@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0v8wo0ecmx0q"
-path="res://.godot/imported/portable_generator_portable_generator_orm.jpg-2f3f21a568dda846d977a667c4d76da3.ctex"
+path.s3tc="res://.godot/imported/portable_generator_portable_generator_orm.jpg-2f3f21a568dda846d977a667c4d76da3.s3tc.ctex"
+path.etc2="res://.godot/imported/portable_generator_portable_generator_orm.jpg-2f3f21a568dda846d977a667c4d76da3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cafa7728f9134496acd8c9fa4ee02d48"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/portable_generator_portable_generator_orm.jpg"
-dest_files=["res://.godot/imported/portable_generator_portable_generator_orm.jpg-2f3f21a568dda846d977a667c4d76da3.ctex"]
+dest_files=["res://.godot/imported/portable_generator_portable_generator_orm.jpg-2f3f21a568dda846d977a667c4d76da3.s3tc.ctex", "res://.godot/imported/portable_generator_portable_generator_orm.jpg-2f3f21a568dda846d977a667c4d76da3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

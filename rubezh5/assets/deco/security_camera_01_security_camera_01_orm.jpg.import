@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbf1xs0wg2pfg"
-path="res://.godot/imported/security_camera_01_security_camera_01_orm.jpg-d301ebc89832e1b54ba35d852598d5c7.ctex"
+path.s3tc="res://.godot/imported/security_camera_01_security_camera_01_orm.jpg-d301ebc89832e1b54ba35d852598d5c7.s3tc.ctex"
+path.etc2="res://.godot/imported/security_camera_01_security_camera_01_orm.jpg-d301ebc89832e1b54ba35d852598d5c7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a3aac5f65b533f26a6f8eb3e508f1559"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/security_camera_01_security_camera_01_orm.jpg"
-dest_files=["res://.godot/imported/security_camera_01_security_camera_01_orm.jpg-d301ebc89832e1b54ba35d852598d5c7.ctex"]
+dest_files=["res://.godot/imported/security_camera_01_security_camera_01_orm.jpg-d301ebc89832e1b54ba35d852598d5c7.s3tc.ctex", "res://.godot/imported/security_camera_01_security_camera_01_orm.jpg-d301ebc89832e1b54ba35d852598d5c7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -90,7 +90,7 @@ func tracer(a: Vector3, b: Vector3) -> void:
 func muzzle(p: Vector3, own: bool) -> void:
 	flash.global_position = p + Vector3(0,.1,0); flash.light_energy = 2.2
 	var m = mflash[mf_i]; mf_i = (mf_i + 1) % mflash.size()
-	m.n.global_position = p; m.n.scale = Vector3.ONE * (randf_range(.13,.2) if own else randf_range(.7,1.2)); m.n.visible = true; m.t = .035
+	m.n.global_position = p; m.n.scale = Vector3.ONE * ((randf_range(.42,.6) if randf() < .3 else randf_range(.2,.3)) if own else randf_range(.7,1.2)); m.n.visible = true; m.t = .045
 
 func impact(p: Vector3, n: Vector3, col := Color(.78,.7,.58)) -> void:
 	var h: MeshInstance3D = holes[hole_i]; hole_i = (hole_i + 1) % holes.size()

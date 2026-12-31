@@ -180,12 +180,8 @@ func show_final() -> void:
 	for q in [["Убийства", m.me.kills], ["Смерти", m.me.deaths], ["Помощь", m.me.assists], ["Опыт", "+%d" % final_xp], ["Жетоны", "+%d" % final_coins], ["Рейтинг", "%+d" % final_mmr]]:
 		var b := VBoxContainer.new(); var x := UI.lbl(str(q[1]), 38); x.horizontal_alignment = 1; b.add_child(x); var y := UI.lbl(q[0], 17, Color(.65,.7,.78)); y.horizontal_alignment = 1; b.add_child(y); g.add_child(b)
 	if level_up: var l := UI.lbl("Новый уровень: %d. Бонус: 200 жетонов" % Game.level(), 20, Color(.6,1,.6)); l.horizontal_alignment = 1; v.add_child(l)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h); var nc := m.rec.clips.size() if m.rec else 0
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h)
 	h.add_child(UI.btn("В меню", Game.to_menu, 22, Vector2(0,60)))
-	if nc: h.add_child(UI.btn("Хайлайты: %d" % nc, func():
-		m.rec.clips.sort_custom(func(a, b): return a.score > b.score); var cl: Dictionary = m.rec.clips[0]
-		if Net.on: Net.leave()
-		Game.start({"mode": cl.mode, "map": cl.map, "clip": cl}), 22, Vector2(0,60)))
 	if not Net.on: h.add_child(UI.primary("Ещё раз", func(): Game.start(Game.match_opts), 22, Vector2(0,60)))
 	for q in h.get_children(): q.size_flags_horizontal = 3
 
@@ -276,7 +272,7 @@ func _top(S: Vector2) -> void:
 
 static var avs := {}
 func _ava(q: Actor) -> Texture2D:
-	var n: String = q.body.ch_name if q.body else "scout"
+	var n: String = q.body.ch_name if q.body else "fighter_t"
 	if not avs.has(n): var p := "res://assets/icons/av_%s.png" % n; avs[n] = load(p) if ResourceLoader.exists(p) else null
 	return avs[n]
 func _radar(a: Actor) -> void:
@@ -312,11 +308,21 @@ func _feed(S: Vector2) -> void:
 		if f.hs: c.draw_circle(Vector2(cx+8, y+12), 6, Color(1,.4,.3,al)); c.draw_rect(Rect2(cx+4, y+15, 8, 6), Color(1,.4,.3,al)); c.draw_circle(Vector2(cx+8,y+12), 2, Color(0,0,0,al)); cx += 20
 		c.draw_string(font, Vector2(cx+6, y+20), f.v, 0, -1, fs, Color(Game.TEAM_COL[f.vs], al)); y += 32
 
-const LB := Color(.68, .87, 1.0)
+const LB := Color(.93, .80, .54)      # янтарные цифры; после выстрела и убийства на миг белеют
+var pk := 0
+var pm := 0
+var ks_t := -9.0
+var am_t := -9.0
 func hd(p: Vector2, s: String, fs: int, col := LB, al := 0, w := -1.0) -> void:
 	c.draw_string_outline(UI.head, p, s, al, w, fs, 4, Color(0,0,0,col.a * .4)); c.draw_string(UI.head, p, s, al, w, fs, col)
 func _stats(S: Vector2, a: Actor) -> void:
-	var cx := S.x / 2; var y := S.y - 22
+	var cx := S.x / 2; var y := S.y - 22; var wm: int = a.wst().mag if a.wst() else 0
+	if a.kills > pk: ks_t = m.now
+	if wm < pm: am_t = m.now
+	pk = a.kills; pm = wm; var kg := clampf(1.0 - (m.now - ks_t) / .9, 0, 1); var ag := clampf(1.0 - (m.now - am_t) / .18, 0, 1)
+	if kg > 0:      # луч над эмблемой за убийство
+		for i in 6: var bw := (46.0 - i * 7) * (.5 + kg * .5); c.draw_polygon([Vector2(cx - bw * .35, y - 10), Vector2(cx + bw * .35, y - 10), Vector2(cx + bw, y - 10 - 150 * kg), Vector2(cx - bw, y - 10 - 150 * kg)], [Color(1,.82,.4,.17*kg), Color(1,.82,.4,.17*kg), Color(1,.75,.3,0), Color(1,.75,.3,0)])
+		c.draw_arc(Vector2(cx, y - 9), 21 + (1 - kg) * 34, 0, TAU, 48, Color(1,.85,.5,kg), 3, true)
 	for i in 9: c.draw_rect(Rect2(cx - 330 + i * 12, S.y - 76 + i * 3, 660 - i * 24, 76 - i * 3), Color(0,0,0,.045))
 	var hc := LB if a.hp > 35 else Color(1,.36,.3); hd(Vector2(cx - 232, y), str(ceili(a.hp)), 36, hc); var hw := UI.head.get_string_size(str(ceili(a.hp)), 0, -1, 36).x
 	c.draw_rect(Rect2(cx - 232, y + 7, 72, 3), Color(1,1,1,.16)); c.draw_rect(Rect2(cx - 232, y + 7, 72 * a.hp / 100, 3), hc)
@@ -325,10 +331,10 @@ func _stats(S: Vector2, a: Actor) -> void:
 	# эмблема отряда и убийства за матч
 	c.draw_line(Vector2(cx - 118, y - 10), Vector2(cx - 34, y - 10), Color(LB, .3), 2); c.draw_line(Vector2(cx + 34, y - 10), Vector2(cx + 118, y - 10), Color(LB, .3), 2)
 	c.draw_arc(Vector2(cx, y - 9), 21, 0, TAU, 40, LB, 2.5, true); c.draw_polyline([Vector2(cx - 11, y - 18), Vector2(cx, y + 3), Vector2(cx + 11, y - 18)], LB, 4, true); c.draw_line(Vector2(cx - 5, y - 18), Vector2(cx + 5, y - 18), LB, 3)
-	c.draw_rect(Rect2(cx - 13, y - 55, 26, 22), Color(.05,.08,.12,.8)); hd(Vector2(cx - 13, y - 38), str(a.kills), 17, Color.WHITE, 1, 26)
+	c.draw_rect(Rect2(cx - 13, y - 55, 26, 22), Color(.05,.08,.12,.8)); hd(Vector2(cx - 13, y - 38), str(a.kills), 17, LB.lerp(Color.WHITE, kg), 1, 26)
 	var w = a.wst(); var d := a.wdef()
 	if w and d.cls != "knife":
-		var ms := str(w.mag); var mw := UI.head.get_string_size(ms, 0, -1, 36).x; var low: bool = w.mag <= d.mag * .25; hd(Vector2(cx + 140, y), ms, 36, Color(1,.42,.32) if low else LB); hd(Vector2(cx + 150 + mw, y), "∞" if m.free_ammo(a) else str(w.res), 22, Color(LB, .8))
+		var ms := str(w.mag); var mw := UI.head.get_string_size(ms, 0, -1, 36).x; var low: bool = w.mag <= d.mag * .25; hd(Vector2(cx + 140, y), ms, 36, (Color(1,.42,.32) if low else LB).lerp(Color.WHITE, ag)); hd(Vector2(cx + 150 + mw, y), "∞" if m.free_ammo(a) else str(w.res), 22, Color(LB, .8))
 		c.draw_rect(Rect2(cx + 140, y + 7, 72, 3), Color(1,1,1,.16)); c.draw_rect(Rect2(cx + 140, y + 7, 72.0 * w.mag / d.mag, 3), LB); var rx := cx + 190 + mw
 		for i in 3: c.draw_rect(Rect2(rx, y - 16 + i * 6, 11, 3), Color(LB, .7))
 	else: hd(Vector2(cx + 140, y - 3), d.name, 22)

@@ -151,6 +151,7 @@ func tick(dt: float) -> void:
 	var p := m.me; var ch := 0
 	for s in [1, 2]:
 		var id: String = sl[s - 1]
+		if s == 3 and id == "knife": id = Game.cfg.knife
 		if id == "": p.slots[s] = null
 		elif p.slots[s] == null or p.slots[s].id != id: p.slots[s] = {"id": id, "mag": Weapons.D[id].mag, "res": Weapons.D[id].res, "skin": Game.skins.get(id, 0)}; ch = s
 	p.nades = nd; p.armor = ar; p.helmet = he; p.kit = ki; p.money = mo; p.race_i = ri

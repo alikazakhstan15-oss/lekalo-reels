@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5w7457k7p22a"
-path="res://.godot/imported/trashbag_trashbag_diff_1k.jpg-1ab57d0618c0e9800f3bb2f6d0e77361.ctex"
+path.s3tc="res://.godot/imported/trashbag_trashbag_diff_1k.jpg-1ab57d0618c0e9800f3bb2f6d0e77361.s3tc.ctex"
+path.etc2="res://.godot/imported/trashbag_trashbag_diff_1k.jpg-1ab57d0618c0e9800f3bb2f6d0e77361.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "16b8568ce83f0dc2abe4c083cd657fae"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/trashbag_trashbag_diff_1k.jpg"
-dest_files=["res://.godot/imported/trashbag_trashbag_diff_1k.jpg-1ab57d0618c0e9800f3bb2f6d0e77361.ctex"]
+dest_files=["res://.godot/imported/trashbag_trashbag_diff_1k.jpg-1ab57d0618c0e9800f3bb2f6d0e77361.s3tc.ctex", "res://.godot/imported/trashbag_trashbag_diff_1k.jpg-1ab57d0618c0e9800f3bb2f6d0e77361.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

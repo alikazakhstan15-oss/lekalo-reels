@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdhb7qfj28ju0"
-path="res://.godot/imported/bars_ak74m_metallicRoughness.jpg-c5bc5e49abc39989f7fb13d67561413c.ctex"
+path.s3tc="res://.godot/imported/bars_ak74m_metallicRoughness.jpg-c5bc5e49abc39989f7fb13d67561413c.s3tc.ctex"
+path.etc2="res://.godot/imported/bars_ak74m_metallicRoughness.jpg-c5bc5e49abc39989f7fb13d67561413c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "09876bd1e1686b8e18bbd048e495a4c7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/bars_ak74m_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/bars_ak74m_metallicRoughness.jpg-c5bc5e49abc39989f7fb13d67561413c.ctex"]
+dest_files=["res://.godot/imported/bars_ak74m_metallicRoughness.jpg-c5bc5e49abc39989f7fb13d67561413c.s3tc.ctex", "res://.godot/imported/bars_ak74m_metallicRoughness.jpg-c5bc5e49abc39989f7fb13d67561413c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

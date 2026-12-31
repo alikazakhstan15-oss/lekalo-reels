@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dui56n2qrpkw"
-path="res://.godot/imported/iskra_Material_1.jpg-2efbdb104ae0500827e881a53c1879a7.ctex"
+path.s3tc="res://.godot/imported/iskra_Material_1.jpg-2efbdb104ae0500827e881a53c1879a7.s3tc.ctex"
+path.etc2="res://.godot/imported/iskra_Material_1.jpg-2efbdb104ae0500827e881a53c1879a7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "756abe5a490bd93c72c31f56f1aedf43"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/iskra_Material_1.jpg"
-dest_files=["res://.godot/imported/iskra_Material_1.jpg-2efbdb104ae0500827e881a53c1879a7.ctex"]
+dest_files=["res://.godot/imported/iskra_Material_1.jpg-2efbdb104ae0500827e881a53c1879a7.s3tc.ctex", "res://.godot/imported/iskra_Material_1.jpg-2efbdb104ae0500827e881a53c1879a7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

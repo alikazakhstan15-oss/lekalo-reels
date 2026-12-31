@@ -79,6 +79,7 @@ func enemy_of(o: Actor) -> bool: return o.team != team
 func wid() -> String:
 	if cur == 4: return nades[nade_i] if nade_i < nades.size() else "knife"
 	return slots[cur].id if slots[cur] else "knife"
+func my_knife() -> Dictionary: var k: String = Game.cfg.knife if self is Player else ("knife" if is_human else Weapons.KNIVES[idx % 5]); return {"id": k, "mag": 1, "res": 0, "skin": Game.skins.get(k, 0) if self is Player else 0}
 func wdef() -> Dictionary: return Weapons.D[wid()]
 func wst(): return slots[cur] if cur != 4 else null
 
@@ -263,14 +264,14 @@ func spawn(p: Vector3, y: float) -> void:
 	alive = true; hp = 100; blind = 0; punch = Vector2.ZERO; heat = 0; shots = 0; reload_t = 0; hurt_by.clear()
 	trig = false; trig_was = false; ads = false; want_crouch = false; want_walk = false; wish = Vector2.ZERO; crouch = 0
 	cs.disabled = false; visible = true
-	if slots[3] == null: slots[3] = {"id": "knife", "mag": 1, "res": 0, "skin": 0}
+	if slots[3] == null: slots[3] = my_knife()
 	for s in [1, 2]:
 		if slots[s]: slots[s].mag = Weapons.D[slots[s].id].mag; slots[s].res = Weapons.D[slots[s].id].res
 	on_spawn(); best()
 func on_spawn() -> void: pass
 
 func strip() -> void:
-	slots = {1: null, 2: null, 3: {"id": "knife", "mag": 1, "res": 0, "skin": 0}}; nades.clear(); armor = 0; helmet = false; kit = false
+	slots = {1: null, 2: null, 3: my_knife()}; nades.clear(); armor = 0; helmet = false; kit = false
 
 func on_hurt(_from: Vector3, _amt: float, _by) -> void: pass
 var hit_from := Vector3.ZERO

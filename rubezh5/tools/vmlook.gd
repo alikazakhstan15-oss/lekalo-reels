@@ -4,7 +4,7 @@ func _ready() -> void:
 	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = 1; e.environment.background_color = Color(.55,.56,.55); e.environment.ambient_light_source = 2; e.environment.ambient_light_color = Color(.75,.8,.9); e.environment.ambient_light_energy = .7; e.environment.tonemap_mode = 2; add_child(e)
 	var s := DirectionalLight3D.new(); s.rotation = Vector3(-.8,.7,0); s.light_energy = 1.4; add_child(s); var c := Camera3D.new(); add_child(c); c.fov = float(OS.get_environment("FOV")) if OS.get_environment("FOV") != "" else 54.0; c.near = .01; c.current = true
 	for id in OS.get_environment("IDS").split(","):
-		var m: Node3D = load("res://assets/vm/%s.glb" % id).instantiate(); add_child(m); var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false); var b := AABB(); var first := true
+		var m := VModel.new(); add_child(m); m.build(id, int(OS.get_environment("SKIN"))); var ap: AnimationPlayer = m.ap; var b := AABB(); var first := true
 		var k := 0
 		for cl in OS.get_environment("CLIPS").split(","):
 			var a := cl.split(":"); if not ap.has_animation(a[0]): continue

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqocaocbyycs5"
-path="res://.godot/imported/utility_box_02_utility_box_02_nor_gl_1k.jpg-2167dd4e3b5e4f54302f1836fbefc236.ctex"
+path.s3tc="res://.godot/imported/utility_box_02_utility_box_02_nor_gl_1k.jpg-2167dd4e3b5e4f54302f1836fbefc236.s3tc.ctex"
+path.etc2="res://.godot/imported/utility_box_02_utility_box_02_nor_gl_1k.jpg-2167dd4e3b5e4f54302f1836fbefc236.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b9b0cebf5c36076f85303120597b41f5"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/deco/utility_box_02_utility_box_02_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/utility_box_02_utility_box_02_nor_gl_1k.jpg-2167dd4e3b5e4f54302f1836fbefc236.ctex"]
+dest_files=["res://.godot/imported/utility_box_02_utility_box_02_nor_gl_1k.jpg-2167dd4e3b5e4f54302f1836fbefc236.s3tc.ctex", "res://.godot/imported/utility_box_02_utility_box_02_nor_gl_1k.jpg-2167dd4e3b5e4f54302f1836fbefc236.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

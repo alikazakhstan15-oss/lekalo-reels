@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvnt4i00elra"
-path="res://.godot/imported/knife_Classic_normal.jpg-392a143cb472bf1cdecb6dfae9a7e20f.ctex"
+path.s3tc="res://.godot/imported/knife_Classic_normal.jpg-392a143cb472bf1cdecb6dfae9a7e20f.s3tc.ctex"
+path.etc2="res://.godot/imported/knife_Classic_normal.jpg-392a143cb472bf1cdecb6dfae9a7e20f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0dccad38e228752616d7b151b1820a16"
@@ -14,15 +16,15 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/w2/knife_Classic_normal.jpg"
-dest_files=["res://.godot/imported/knife_Classic_normal.jpg-392a143cb472bf1cdecb6dfae9a7e20f.ctex"]
+dest_files=["res://.godot/imported/knife_Classic_normal.jpg-392a143cb472bf1cdecb6dfae9a7e20f.s3tc.ctex", "res://.godot/imported/knife_Classic_normal.jpg-392a143cb472bf1cdecb6dfae9a7e20f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

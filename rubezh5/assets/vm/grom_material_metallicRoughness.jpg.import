@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bka67h5ejuqne"
-path="res://.godot/imported/grom_material_metallicRoughness.jpg-363a59569c67767be567a03525328246.ctex"
+path.s3tc="res://.godot/imported/grom_material_metallicRoughness.jpg-363a59569c67767be567a03525328246.s3tc.ctex"
+path.etc2="res://.godot/imported/grom_material_metallicRoughness.jpg-363a59569c67767be567a03525328246.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6c1250cc430d996f17d33ed1987151ad"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/grom_material_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/grom_material_metallicRoughness.jpg-363a59569c67767be567a03525328246.ctex"]
+dest_files=["res://.godot/imported/grom_material_metallicRoughness.jpg-363a59569c67767be567a03525328246.s3tc.ctex", "res://.godot/imported/grom_material_metallicRoughness.jpg-363a59569c67767be567a03525328246.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

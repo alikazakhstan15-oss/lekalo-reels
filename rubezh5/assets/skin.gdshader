@@ -18,6 +18,10 @@ void fragment(){
 	else if (pat == 7) { float t = n(u*2.6)*n(u*0.8+3.0); c = t > 0.36 ? cb : (t > 0.31 ? cc : ca); }
 	vec3 t0 = texture(tx, UV).rgb; float l = dot(t0, vec3(0.3, 0.6, 0.1)); vec4 o = texture(tr, UV);
 	// рельеф и потёртости исходной модели видны сквозь краску; самые тёмные места остаются заводскими
-	float worn = smoothstep(0.42, 0.7, l) * 0.25; ALBEDO = mix(mix(t0, c * clamp(l * 3.2 + 0.10, 0.0, 1.12), 0.94), t0, worn);
-	METALLIC = mix(o.b * 0.5, metal, 0.7); ROUGHNESS = clamp(o.g * 0.75, 0.22, 0.9); SPECULAR = 0.55; NORMAL_MAP = texture(tn, UV).rgb; EMISSION = c * glow * step(0.45, max(c.r, max(c.g, c.b)));
+	float g1 = n(UV * 180.0), g2 = n(UV * 420.0 + 9.0); c *= 0.86 + 0.20 * g1 + 0.10 * g2;      // зерно краски
+	c = mix(c, vec3(0.62, 0.63, 0.66), smoothstep(0.80, 0.90, n(UV * vec2(34.0, 230.0))) * 0.35);      // царапины до металла
+	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.74) * 0.86;
+	float fac = 1.0 - smoothstep(0.012, 0.045, l);      // чёрные детали остаются заводскими
+	float worn = smoothstep(0.42, 0.7, l) * 0.25; ALBEDO = mix(mix(t0, c * clamp(l * 3.2 + 0.10, 0.0, 1.12), 0.94), t0, max(worn, fac));
+	METALLIC = fac > 0.5 ? o.b * 0.5 : mix(o.b * 0.5, metal, 0.7); ROUGHNESS = clamp(o.g * 0.75, 0.22, 0.9); SPECULAR = 0.55; NORMAL_MAP = texture(tn, UV).rgb; EMISSION = c * glow * step(0.45, max(c.r, max(c.g, c.b)));
 }

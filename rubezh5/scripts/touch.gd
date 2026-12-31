@@ -17,9 +17,9 @@ static func plate(c: CanvasItem, r: Rect2, cut: float, bg: Color, ln: Color, w :
 const BLUE := Color(.42,.76,.95)
 static func draw(c: Control, n: String, p: Vector2, r: float, down: bool, al: float, col := Color.WHITE) -> void:
 	if down: r *= .95
-	var s := r * .92; var R := Rect2(p - Vector2(s, s), Vector2(s, s) * 2); var big := n.begins_with("fire") or n in ["knife", "use"]
-	plate(c, R, s * .34, Color(.10,.30,.42, minf(.9, al * 1.3)) if down else Color(.035,.05,.07, minf(.8, al * 1.05)), Color(BLUE if down or big else Color(.62,.74,.84), minf(1, al * (1.8 if down else 1.0))), 2.0 if down or big else 1.4)
-	c.draw_rect(Rect2(R.position + Vector2(0, s * .3), Vector2(3, s * .9)), Color(BLUE, minf(1, al * 1.6)) if big or down else Color(1,1,1, al * .55))
+	var big := n.begins_with("fire") or n in ["knife", "use"]      # круглые, полупрозрачные, с тонким ободком
+	c.draw_circle(p, r, Color(.10,.12,.15, minf(.85, al * (1.15 if down else .72)))); c.draw_arc(p, r, 0, TAU, 64, Color(UI.LB if down else Color.WHITE, minf(1, al * (1.8 if down else 1.0))), 2.6 if big or down else 1.6, true)
+	if big: c.draw_arc(p, r - 6, 0, TAU, 64, Color(1,1,1, al * .22), 1.2, true)
 	var w := Color(.96,.98,1, minf(1, al * 1.7)); var k := r / 48.0; var dim := Color(w, w.a * .5)
 	var pl := func(a: Array, o: Vector2, ang: float, cl: Color):
 		var q := PackedVector2Array()

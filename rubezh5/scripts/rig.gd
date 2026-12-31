@@ -62,15 +62,12 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null or b.is_empty(): return
 	var ch := sk.get_bone_global_pose(b.Spine1); ch.basis = Basis(Vector3.RIGHT, -pitch * .5 + hit * .22) * Basis(Vector3.UP, hit * .3 * hit_dir) * ch.basis
-	if work > 0: ch.basis = Basis(Vector3.RIGHT, .35 * work) * ch.basis
 	sk.set_bone_global_pose(b.Spine1, ch)
 	var hd := sk.get_bone_global_pose(b.Head); hd.basis = Basis(Vector3.RIGHT, -pitch * .45 - hit * .2) * hd.basis; sk.set_bone_global_pose(b.Head, hd)
 	if gun == null: return
 	var c := sk.get_bone_global_pose(b.Spine2).origin
 	gun.visible = work < .5
-	if work > .02:
-		var q := c + Vector3(0, -.42, .42); var j := Vector3(sin(t * 13) * .025, absf(sin(t * 17)) * .035, cos(t * 11) * .02) * work
-		arm(sk, b, "Right", q + Vector3(-.09, .05, 0) + j, Vector3(.25, -.55, .8), Vector3(.3, -1, 0), Vector3(-.8, -.3, -.4)); arm(sk, b, "Left", q + Vector3(.10, .05, .02) - j * .8, Vector3(-.25, -.55, .8), Vector3(-.3, -1, 0), Vector3(.8, -.3, -.4)); return
+	if work > .5: return      # на коленях у заряда: руки ведёт сама анимация
 	var rs := sin(clampf(rel, 0, 1) * PI) if rel > 0 else 0.0; var rq := smoothstep(0, .35, rs)
 	var aim := Basis(Vector3.RIGHT, -pitch - kick * (.05 if long_gun else .16) + draw * .7 - rq * .28) * Basis(Vector3(0, 0, 1), rq * .45)
 	var off := Vector3(-.115, .115, .285 - kick * .03) if long_gun else Vector3(-.05, .155, .47 - kick * .03)

@@ -5,6 +5,10 @@ extends Node
 # grip: [доля длины от приклада, доля высоты], fore: то же для левой руки
 const D := {
 	"knife": {"name":"Клык","slot":3,"cls":"knife","price":0,"dmg":40.0,"rpm":110,"mag":1,"res":0,"rel":0.0,"range":2.1,"ap":0.85,"speed":1.0,"reward":1500,"len":0.3,"grip":[0.2, 0.75],"fore":[],"mz":0.1,"snd":"knife","auto":true,"pel":1,"spr":[0,0,0,0],"pat":[0,0,0],"fall":1.0,"draw":0.5},
+	"shtyk": {"name":"Штык","slot":3,"cls":"knife","price":0,"dmg":40.0,"rpm":110,"mag":1,"res":0,"rel":0.0,"range":2.1,"ap":0.85,"speed":1.0,"reward":1500,"len":0.36,"grip":[0.16, 0.5],"fore":[],"mz":0.1,"snd":"knife","auto":true,"pel":1,"spr":[0,0,0,0],"pat":[0,0,0],"fall":1.0,"draw":0.5},
+	"kogot": {"name":"Керамбит","slot":3,"cls":"knife","price":0,"dmg":40.0,"rpm":110,"mag":1,"res":0,"rel":0.0,"range":2.1,"ap":0.85,"speed":1.0,"reward":1500,"len":0.26,"grip":[0.42, 0.5],"fore":[],"mz":0.1,"snd":"knife","auto":true,"pel":1,"spr":[0,0,0,0],"pat":[0,0,0],"fall":1.0,"draw":0.5},
+	"ohotnik": {"name":"Охотник","slot":3,"cls":"knife","price":0,"dmg":40.0,"rpm":110,"mag":1,"res":0,"rel":0.0,"range":2.1,"ap":0.85,"speed":1.0,"reward":1500,"len":0.31,"grip":[0.22, 0.5],"fore":[],"mz":0.1,"snd":"knife","auto":true,"pel":1,"spr":[0,0,0,0],"pat":[0,0,0],"fall":1.0,"draw":0.5},
+	"tesak": {"name":"Тесак","slot":3,"cls":"knife","price":0,"dmg":40.0,"rpm":110,"mag":1,"res":0,"rel":0.0,"range":2.1,"ap":0.85,"speed":1.0,"reward":1500,"len":0.41,"grip":[0.13, 0.5],"fore":[],"mz":0.1,"snd":"knife","auto":true,"pel":1,"spr":[0,0,0,0],"pat":[0,0,0],"fall":1.0,"draw":0.5},
 	"iskra": {"name":"Искра-9","slot":2,"cls":"pistol","price":200,"dmg":27.0,"rpm":400,"mag":20,"res":120,"rel":0.95,"range":80.0,"ap":0.5,"speed":0.97,"reward":300,"len":0.2,"grip":[0.21, 0.5],"fore":[0.3, 0.36],"mz":0.86,"snd":"shot_pistol","auto":false,"pel":1,"spr":[0.45,1.0,5.0,0.25],"pat":[0.5,2.0,0.2],"fall":0.72,"draw":0.6},
 	"sokol": {"name":"Сокол-45","slot":2,"cls":"pistol","price":200,"dmg":35.0,"rpm":352,"mag":12,"res":48,"rel":0.95,"range":80.0,"ap":0.52,"speed":0.97,"reward":300,"len":0.2,"grip":[0.2, 0.5],"fore":[0.29, 0.36],"mz":0.86,"snd":"shot_pistol2","auto":false,"pel":1,"spr":[0.3,0.9,5.0,0.35],"pat":[0.7,2.4,0.2],"fall":0.82,"draw":0.6},
 	"kobalt": {"name":"Кобальт .50","slot":2,"cls":"pistol","price":700,"dmg":58.0,"rpm":240,"mag":7,"res":35,"rel":0.99,"range":100.0,"ap":0.93,"speed":0.95,"reward":300,"len":0.3,"grip":[0.17, 0.5],"fore":[0.24, 0.38],"mz":0.84,"snd":"shot_deagle","auto":false,"pel":1,"spr":[0.35,2.6,8.0,1.4],"pat":[2.2,5.0,0.5],"fall":0.85,"draw":0.8},
@@ -23,6 +27,7 @@ const D := {
 	"fire": {"name":"Зажигательная","slot":4,"cls":"nade","price":500,"speed":0.98,"color":Color(0.75,0.3,0.1)},
 }
 const ORDER := ["iskra","sokol","kobalt","osa","ritm","molot","grom","bars","varan","grifon","strizh","arktika"]
+const KNIVES := ["knife","shtyk","kogot","ohotnik","tesak"]
 const NADES := ["he","flash","smoke","fire"]
 const RACE := ["osa","ritm","varan","grifon","bars","grom","molot","arktika","strizh","kobalt","sokol","iskra","knife"]
 ## Кому продаётся: 0 — рейдеры, 1 — щит, нет ключа — всем
@@ -139,7 +144,7 @@ func roll(c: int) -> Array:       # [оружие, раскраска]
 	var pool := []
 	for i in range(1, SKINS.size()):
 		if SKINS[i].r == rar: pool.append(i)
-	var ids: Array = ORDER + ["knife"]
+	var ids: Array = ORDER + KNIVES
 	return [ids[randi() % ids.size()], pool[randi() % pool.size()]]
 
 static func no_shadow(n: Node) -> void:

@@ -9,7 +9,8 @@ func _ready() -> void:
 		var t0 := Time.get_ticks_msec()
 		for z in m.H: print(m.g[z].get_string_from_ascii())
 		var nm := m.make_nav(); ResourceSaver.save(nm, "res://nav/%s_nav.res" % id, ResourceSaver.FLAG_COMPRESS)
-		var mesh := m.build_mesh(true); ResourceSaver.save(mesh, "res://nav/%s_mesh.res" % id, ResourceSaver.FLAG_COMPRESS)
+		for f in ["lm", "pc"]: if FileAccess.file_exists("res://nav/%s_%s.res" % [id, f]): DirAccess.remove_absolute(ProjectSettings.globalize_path("res://nav/%s_%s.res" % [id, f]))
+		m._props(); var mesh := m.build_mesh(true); m.export_light("res://build/lm/" + id); print("свет ", m.lm_size, " развёрток ", m.charts.size()); ResourceSaver.save(mesh, "res://nav/%s_mesh.res" % id, ResourceSaver.FLAG_COMPRESS)
 		var v := 0
 		for i in mesh.get_surface_count(): v += mesh.surface_get_array_index_len(i) / 3
 		print("%s: polys %d, tris %d, surfaces %d, %d ms" % [id, nm.get_polygon_count(), v, mesh.get_surface_count(), Time.get_ticks_msec() - t0])

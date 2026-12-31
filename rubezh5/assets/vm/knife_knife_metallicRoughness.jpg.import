@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciksjkymx1g0k"
-path="res://.godot/imported/knife_knife_metallicRoughness.jpg-99ae501d6c8469e3ddce49feefa4a128.ctex"
+path.s3tc="res://.godot/imported/knife_knife_metallicRoughness.jpg-99ae501d6c8469e3ddce49feefa4a128.s3tc.ctex"
+path.etc2="res://.godot/imported/knife_knife_metallicRoughness.jpg-99ae501d6c8469e3ddce49feefa4a128.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "246350c0c8357d06dfcb4ad262a99cdb"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vm/knife_knife_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/knife_knife_metallicRoughness.jpg-99ae501d6c8469e3ddce49feefa4a128.ctex"]
+dest_files=["res://.godot/imported/knife_knife_metallicRoughness.jpg-99ae501d6c8469e3ddce49feefa4a128.s3tc.ctex", "res://.godot/imported/knife_knife_metallicRoughness.jpg-99ae501d6c8469e3ddce49feefa4a128.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/hdr_compression=1
@@ -34,4 +36,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
