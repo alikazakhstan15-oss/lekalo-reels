@@ -32,7 +32,7 @@ function Rig:add(bone, shape, size, cf, color, mat, opts)
 	end
 	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
 	p.CastShadow = size.X * size.Y * size.Z > 0.6
-	table.insert(self.parts, { p, bone, CF(cf.Position * s) * (cf - cf.Position) })
+	table.insert(self.parts, { p, bone, CF(cf.Position * s) * (cf - cf.Position), shape })
 	return p
 end
 
@@ -133,7 +133,7 @@ function Rigs.Orderly(parent)
 	end
 	r:add("head", "ball", V(0.16, 1.5, 0.05), CF(0.55, 0.1, 0.55) * A(0, 0, 0.15), band, M.Fabric) -- свисающий конец
 	for _, x in { -0.33, 0.33 } do -- тёмные пятна там, где глаза
-		r:add("head", "ball", V(0.44, 0.46, 0.14), CF(x, 0.72, -0.72), rgb(30, 18, 14), M.Fabric)
+		r:add("head", "ball", V(0.44, 0.46, 0.14), CF(x, 0.72, -0.72), rgb(30, 18, 14), M.SmoothPlastic)
 		r:add("head", "box", V(0.09, 0.85, 0.04), CF(x * 1.05, 0.26, -0.69) * A(-0.2, 0, 0), rgb(34, 20, 16), M.SmoothPlastic)
 	end
 	r:bone("jaw", "head", CF(0, 0.15, -0.25))
@@ -388,9 +388,9 @@ function Rigs.Draught(parent)
 		r:bone(n, "core", CF(d[1], d[2], -2.5 + math.abs(d[1]) * 0.35) * A(0, -d[1] * 0.4, 0))
 		r:add(n, "ball", V(1.7 * k, 2.4 * k, 1.1 * k), CF(), rgb(172, 166, 150), M.Fabric)
 		for _, x in { -0.36, 0.36 } do
-			r:add(n, "ball", V(0.44 * k, 0.6 * k, 0.3 * k), CF(x * k, 0.36 * k, -0.46 * k), rgb(8, 7, 8), M.Fabric)
+			r:add(n, "ball", V(0.44 * k, 0.6 * k, 0.3 * k), CF(x * k, 0.36 * k, -0.46 * k), rgb(8, 7, 8), M.SmoothPlastic)
 		end
-		r:add(n, "ball", V(0.7 * k, 1.35 * k, 0.4 * k), CF(0, -0.62 * k, -0.36 * k), rgb(8, 6, 7), M.Fabric)
+		r:add(n, "ball", V(0.7 * k, 1.35 * k, 0.4 * k), CF(0, -0.62 * k, -0.36 * k), rgb(8, 6, 7), M.SmoothPlastic)
 	end
 	r.anim = function(self, t, st)
 		self:set("core", CF(n1(self, t * 2.5, 1) * 1.2, sin(t * 5) * 0.5, 0) * A(-0.15, n1(self, t * 2, 2) * 0.5, n1(self, t * 2.2, 3) * 0.5))
