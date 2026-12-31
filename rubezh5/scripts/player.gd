@@ -25,7 +25,7 @@ var key_ads := false
 var work_t := 0.0
 
 func setup() -> void:
-	cam = Camera3D.new(); cam.near = 0.015; cam.far = 260; cam.fov = Game.cfg.fov; cam.top_level = true; add_child(cam); cam.current = true
+	cam = Camera3D.new(); cam.near = 0.012; cam.far = 260; cam.fov = Game.cfg.fov; cam.top_level = true; add_child(cam); cam.current = true
 	vm = Node3D.new(); cam.add_child(vm); vm.scale = Vector3.ONE * K
 	on_body(); _make_dots(); for w in ["iskra", "sokol", "knife", "he", "hands"]: VModel.warm(w)
 	if not Game.touch: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

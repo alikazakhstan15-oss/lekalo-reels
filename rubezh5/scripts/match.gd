@@ -88,7 +88,7 @@ func _ready() -> void:
 			if mode == "waves" and a.team == 0: a.spawn(Vector3(0, -50, 0), 0); a.alive = false; a.visible = false; a.cs.disabled = true; continue
 			_loadout(a); _place(a)
 		if mode == "waves": wave_buy = 14.0; say("Подготовка", "Купи снаряжение: первая волна близко", Color(.5,.8,1), 4)
-		elif mode == "race": say("Гонка вооружений", "Убийство — новый ствол. Финал — нож", Color(1,.8,.3), 4)
+		elif mode == "race": say("Гонка стволов", "Убийство — новый ствол. Финал — нож", Color(1,.8,.3), 4)
 		else: say(Game.MODES[mode].name, "До %d убийств" % limit if mode != "range" else "Открой магазин и выбирай оружие", Color(1,.8,.3), 4)
 
 func apply_picture() -> void:

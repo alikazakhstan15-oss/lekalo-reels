@@ -177,9 +177,9 @@ func show_final() -> void:
 	var t := UI.lbl(m.result if m.mode != "range" else "Тренировка окончена", 46, UI.ACC if win else Color(.95,.4,.35)); t.horizontal_alignment = 1; v.add_child(t)
 	var s := UI.lbl("%s   ·   %s" % [Game.MODES[m.mode].name, Game.MAPS[m.map.id].name], 20, Color(.7,.75,.82)); s.horizontal_alignment = 1; v.add_child(s)
 	var g := HBoxContainer.new(); g.alignment = 1; g.add_theme_constant_override("separation", 46); v.add_child(g)
-	for q in [["Убийства", m.me.kills], ["Смерти", m.me.deaths], ["Помощь", m.me.assists], ["Опыт", "+%d" % final_xp], ["Жетоны", "+%d" % final_coins], ["Рейтинг", "%+d" % final_mmr]]:
+	for q in [["Убийства", m.me.kills], ["Смерти", m.me.deaths], ["Помощь", m.me.assists], ["Опыт", "+%d" % final_xp], ["Доллары", "+$%d" % final_coins], ["Рейтинг", "%+d" % final_mmr]]:
 		var b := VBoxContainer.new(); var x := UI.lbl(str(q[1]), 38); x.horizontal_alignment = 1; b.add_child(x); var y := UI.lbl(q[0], 17, Color(.65,.7,.78)); y.horizontal_alignment = 1; b.add_child(y); g.add_child(b)
-	if level_up: var l := UI.lbl("Новый уровень: %d. Бонус: 200 жетонов" % Game.level(), 20, Color(.6,1,.6)); l.horizontal_alignment = 1; v.add_child(l)
+	if level_up: var l := UI.lbl("Новый уровень: %d. Бонус: $200" % Game.level(), 20, Color(.6,1,.6)); l.horizontal_alignment = 1; v.add_child(l)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h)
 	h.add_child(UI.btn("В меню", Game.to_menu, 22, Vector2(0,60)))
 	if not Net.on: h.add_child(UI.primary("Ещё раз", func(): Game.start(Game.match_opts), 22, Vector2(0,60)))

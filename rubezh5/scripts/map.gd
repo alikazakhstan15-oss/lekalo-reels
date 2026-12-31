@@ -519,7 +519,7 @@ func build_mesh(ao: bool) -> ArrayMesh:
 				"s": pass
 				"y": _palm(mid)
 				"c", "K": _container(x, z, c)
-				"p": _platform(x, z)
+				"p", "P": _platform(x, z)
 				"^", "v", "<", ">": _ramp(x, z, c)
 	_sites(); _skyline(); _wires(); _sails()
 	_pack()

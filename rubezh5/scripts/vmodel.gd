@@ -28,6 +28,7 @@ func build(w: String, skin: int) -> VModel:
 		keep[f] = r
 	var n: Node3D = keep[f].instantiate(); add_child(n); ap = n.find_child("AnimationPlayer", true, false)
 	for a in ap.get_animation_list(): ap.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in ["idle", "walk"] else Animation.LOOP_NONE
+	n.position = OFF.get(w, Vector3.ZERO)
 	if w == "kogot": n.scale = Vector3.ONE * .0105; n.rotation.y = PI; n.position = Vector3(.05, -.20, -.32)
 	elif w == "shtyk": n.find_children("knife_knife_0", "MeshInstance3D", true, false)[0].scale.y *= .72
 	elif w in ["knife", "ohotnik", "tesak"]: _blade(n, w)
@@ -45,7 +46,7 @@ func build(w: String, skin: int) -> VModel:
 				if not arm: c.albedo_color = Color(1.12, 1.12, 1.14) if w != "nade" else c.albedo_color
 				if nm.contains("frag"): c.albedo_color = {"he": Color(1,1,1), "flash": Color(2.2,2.3,2.6), "smoke": Color(1.1,1.5,2.2), "fire": Color(3.0,1.1,.7)}.get(w, Color.WHITE)
 				m.set_surface_override_material(s, c)
-	muzzle = MZ.get(w, muzzle); play("idle", 0); return self
+	muzzle = MZ.get(w, muzzle) + OFF.get(w, Vector3.ZERO); play("idle", 0); return self
 
 ## Другой клинок в той же руке: лезвие вдоль +Y кости ножа, размеры в сантиметрах
 func _blade(n: Node3D, w: String) -> void:
@@ -68,5 +69,7 @@ func base(v: float) -> void:
 	if now != n: play(n, .22)
 	if n == "walk": ap.speed_scale = clampf(v, .6, 1.15)
 
+## Сдвиг модели от камеры: крупные стволы не закрывают обзор
+const OFF := {"grifon":Vector3(.022,-.035,-.13),"varan":Vector3(.012,-.018,-.10),"bars":Vector3(.012,-.018,-.10),"osa":Vector3(.008,-.012,-.07),"ritm":Vector3(.008,-.012,-.06),"molot":Vector3(.01,-.012,-.06),"grom":Vector3(.01,-.02,-.08),"strizh":Vector3(.01,-.02,-.08),"arktika":Vector3(.01,-.03,-.10)}
 const MZ := {"iskra":Vector3(.024,-.098,-.525),"sokol":Vector3(.027,-.105,-.517),"kobalt":Vector3(.012,-.081,-.610),"osa":Vector3(.079,-.077,-.726),"ritm":Vector3(.065,-.097,-.678),"molot":Vector3(.079,-.077,-.853),
 	"grom":Vector3(.092,-.048,-.766),"bars":Vector3(.078,-.085,-.726),"varan":Vector3(.080,-.103,-.674),"grifon":Vector3(.082,-.068,-.673),"strizh":Vector3(.087,-.091,-.925),"arktika":Vector3(.082,-.056,-1.128)}

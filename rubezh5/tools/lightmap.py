@@ -66,5 +66,6 @@ if __name__ == '__main__':
         im = np.zeros((H, W, 3)); im[cx[:, 2].astype(int), cx[:, 1].astype(int)] = E; E1 = im; print('проход', ps + 1, round(time.time() - t0), 'с', E.mean(0).round(3), flush=True)
     for (x, y, w, h) in XY:      # кайма в один пиксель, чтобы не было швов
         im[y - 1, x:x + w] = im[y, x:x + w]; im[y + h, x:x + w] = im[y + h - 1, x:x + w]; im[y - 1:y + h + 1, x - 1] = im[y - 1:y + h + 1, x]; im[y - 1:y + h + 1, x + w] = im[y - 1:y + h + 1, x + w - 1]
-    out = np.ones((H, W, 4), np.float16); out[..., :3] = np.clip(im, 0, 60); out.tofile(B + '.raw'); pv = pv.reshape(-1, 5, 3); pv = np.take_along_axis(pv, np.argsort(-pv.sum(2), 1)[:, :3, None], 1).mean(1); np.clip(pv / (amb * .95), .42, 1.2).astype('<f4').tofile(B + '.pc')
+    # чуть светлее, чтобы в тени было видно противника
+    out = np.ones((H, W, 4), np.float16); out[..., :3] = np.clip(im * 1.22 + amb * .10, 0, 60); out.tofile(B + '.raw'); pv = pv.reshape(-1, 5, 3); pv = np.take_along_axis(pv, np.argsort(-pv.sum(2), 1)[:, :3, None], 1).mean(1); np.clip(pv / (amb * .95) * 1.12 + .05, .5, 1.25).astype('<f4').tofile(B + '.pc')
     Image.fromarray((np.clip(im / 1.2, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).save(B + '.png'); print('готово', round(time.time() - t0), 'с')
