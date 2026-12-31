@@ -309,6 +309,9 @@ func finish(win: bool, wa: Actor = null) -> void:
 	if is_instance_valid(hud): hud.show_final()
 
 # ---------- главный цикл ----------
+func _process(dt: float) -> void:
+	if live_: Game.watch_fps(dt)
+
 func _physics_process(dt: float) -> void:
 	if not live_: return
 	if replay: _nades(dt); _fires(dt); return

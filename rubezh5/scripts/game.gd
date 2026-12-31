@@ -21,7 +21,7 @@ const TEAM_NAME := ["Рейдеры","Щит"]
 const TEAM_COL := [Color(0.96,0.62,0.22), Color(0.36,0.66,1.0)]
 const SAVE := "user://save.json"
 
-var cfg := {"sens":1.0,"ads_sens":0.7,"assist":true,"autofire":false,"btn_scale":1.0,"btn_alpha":0.55,"vol":0.8,"shadows":true,"scale3d":1.0,"gfx":2,"shq":2,"fps":false,"left_fire":true,"cross":0,"cr_gap":4.0,"cr_len":9.0,"cr_thick":2.0,"cr_alpha":1.0,"cr_dot":true,"cr_out":true,"cr_dyn":true,"cr_t":false,"sens_y":1.0,"accel":0.0,"gyro":0,"gyro_sens":1.0,"gyro_y":1.0,"gyro_ix":false,"gyro_iy":false,"blood":true,"nick":"Игрок","knife":"knife","fov":62.0,"gamma":1.0,"contrast":1.0,"sat":1.0,"shake":1.0,"recoil_view":0.5,"swap":false,"layout":{}}
+var cfg := {"sens":1.0,"ads_sens":0.7,"assist":true,"autofire":false,"btn_scale":1.0,"btn_alpha":0.55,"vol":0.8,"shadows":true,"scale3d":1.0,"gfx":2,"auto_gfx":true,"shq":2,"fps":false,"left_fire":true,"cross":0,"cr_gap":4.0,"cr_len":9.0,"cr_thick":2.0,"cr_alpha":1.0,"cr_dot":true,"cr_out":true,"cr_dyn":true,"cr_t":false,"sens_y":1.0,"accel":0.0,"gyro":0,"gyro_sens":1.0,"gyro_y":1.0,"gyro_ix":false,"gyro_iy":false,"blood":true,"nick":"Игрок","knife":"knife","fov":62.0,"gamma":1.0,"contrast":1.0,"sat":1.0,"shake":1.0,"recoil_view":0.5,"swap":false,"layout":{}}
 var stats := {"xp":0,"kills":0,"deaths":0,"hs":0,"wins":0,"games":0,"best_wave":0,"coins":500,"mmr":1000,"case0":1,"case1":0,"case2":0,"claimed":1}
 var skins := {}          # надето: оружие -> номер раскраски
 var owned := {}          # "varan:5" -> true
@@ -74,12 +74,25 @@ func save() -> void:
 
 func apply() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(cfg.vol, 0.0001)))
-	var v := get_viewport(); v.scaling_3d_scale = clampf(cfg.scale3d, 0.5, 1.0); v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][cfg.gfx]; v.mesh_lod_threshold = [4.0, 2.0, 1.0, .5][cfg.gfx]
+	var v := get_viewport(); v.scaling_3d_scale = clampf(cfg.scale3d * minf(1.0, 1080.0 / maxf(DisplayServer.window_get_size().y, 1)), 0.4, 1.0)      # на экранах 2K трёхмерная картинка не выше 1080 строк
+	v.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][cfg.gfx]; v.mesh_lod_threshold = [5.0, 3.0, 1.6, .7][cfg.gfx]
 	RenderingServer.directional_shadow_atlas_set_size([1024, 1024, 2048, 4096][cfg.shq], cfg.shq < 3); RenderingServer.directional_soft_shadow_filter_set_quality([0, 1, 3, 4][cfg.shq])
 	var m = get_tree().current_scene
 	if m and "map" in m and m.map is GameMap and m.map.sun: m.map.light_quality()
 ## Готовые наборы: низко, нормально, высоко, максимум
-func preset(i: int) -> void: cfg.gfx = i; cfg.shq = i; cfg.scale3d = [.6, .8, 1.0, 1.0][i]; apply()
+func preset(i: int) -> void: cfg.auto_gfx = false; _preset(i)
+var _slow := 0.0
+var _seen := 0.0
+## Телефон не справляется (меньше 38 кадров почти всё время 12 секунд) — графика на ступень ниже, пока игрок не выбрал её сам
+func watch_fps(dt: float) -> void:
+	if not cfg.auto_gfx or not OS.has_feature("mobile") or cfg.gfx == 0: return
+	_seen += dt
+	if _seen < 6.0: return      # первые секунды идёт подгрузка
+	if Engine.get_frames_per_second() < 38: _slow += dt
+	if _seen > 18.0:
+		if _slow > 8.0: _preset(cfg.gfx - 1); save(); var m = get_tree().current_scene; if m and m.has_method("_say"): m._say("Графика: " + ["низко", "нормально", "высоко"][cfg.gfx], "Снижена, чтобы игра шла плавно. Изменить: Настройки, Изображение", Color(1, .85, .5), 4)
+		_seen = 3.0; _slow = 0.0
+func _preset(i: int) -> void: cfg.gfx = i; cfg.shq = i; cfg.scale3d = [.6, .8, 1.0, 1.0][i]; apply()
 
 func level() -> int: return level_of(stats.xp)
 static func level_of(xp: int) -> int: return 1 + int(sqrt(xp / 250.0))

@@ -61,9 +61,13 @@ static func mag_at(r: float, fo: Vector3, mg: Vector3) -> Array:
 func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null or b.is_empty(): return
-	var ch := sk.get_bone_global_pose(b.Spine1); ch.basis = Basis(Vector3.RIGHT, -pitch * .5 + hit * .22) * Basis(Vector3.UP, hit * .3 * hit_dir) * ch.basis
+	# стрелковая стойка: корпус почти прямой, голова смотрит вдоль ствола, что бы ни делали ноги
+	var lv := sk.get_bone_global_pose(b.Head).origin - sk.get_bone_global_pose(b.Spine1).origin; var st := 1.0 - ready_ * .7 if gun and work < .5 else 0.0
+	var fix := maxf(0.0, atan2(lv.z, lv.y) - .16) * .85 * st
+	var ch := sk.get_bone_global_pose(b.Spine1); ch.basis = Basis(Vector3.RIGHT, -pitch * .5 + hit * .22 - fix) * Basis(Vector3.UP, hit * .3 * hit_dir) * ch.basis
 	sk.set_bone_global_pose(b.Spine1, ch)
-	var hd := sk.get_bone_global_pose(b.Head); hd.basis = Basis(Vector3.RIGHT, -pitch * .45 - hit * .2) * hd.basis; sk.set_bone_global_pose(b.Head, hd)
+	var hd := sk.get_bone_global_pose(b.Head); var hf := hd.basis.z.normalized(); var down := atan2(-hf.y, Vector2(hf.x, hf.z).length())
+	hd.basis = Basis(Vector3.RIGHT, lerpf(-pitch * .45, -pitch + .10 - down, .8 * st) - hit * .2) * hd.basis; sk.set_bone_global_pose(b.Head, hd)
 	if gun == null: return
 	var c := sk.get_bone_global_pose(b.Spine2).origin
 	gun.visible = work < .5

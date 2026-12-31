@@ -234,7 +234,9 @@ func setup(map_id: String) -> void:
 		l.position = free_c + Vector3(0, 0.03 + (RAMP_H if cell_at(free_c) == "p" else 0.0), 0); add_child(l)
 
 ## Модели предметов: одинаковые рисуются одним вызовом (MultiMesh)
-const PROP := {"crate":"wc/wooden_crate_01.gltf","blue":"barrel-blue.glb","car":"covered-car.glb","tyre":"tyre.glb","bag":"../w2/p_sandbag.glb"}
+## Предметы, которых много: облегчённый меш (треугольников), см. tools/low.gd
+const LOW := {"crate":1500,"blue":1200}
+const PROP := {"crate":"wc/wooden_crate_01.gltf","blue":"barrel-blue.glb","car":"covered-car.glb","tyre":"tyre.glb","bag":""}
 ## Мелочь вдоль стен: [модель, высота, вынос от стены]. Стоит вплотную и не мешает ходить
 const NEAR := {"bazar":[["potted_plant_02",.8],["planter_stone",.72],["planter_box_01",.42],["trashbag",.55],["metal_trash_can",.88],["cardboard_box_01",.36],["plastic_crate_02",.27],["wooden_barrels_01",.8],["wine_barrel_01",.78],["painted_wooden_bench",.85],["propane_tank",.55],["plastic_monobloc_chair_01",.85],["standing_chalkboard_01",1.0],["utility_box_01",1.1],["wooden_crate_02",.45]],
 	"port":[["trashbag",.55],["metal_trash_can",.88],["metal_jerrycan",.45],["metal_tool_chest",.65],["portable_generator",.58],["utility_box_01",1.12],["utility_box_02",1.12],["hand_truck",1.35],["old_military_crate",.3],["barrel_stove",.86],["propane_tank",.55],["fire_hydrant",.8],["cardboard_box_01",.38],["plastic_crate_01",.28]]}
@@ -267,7 +269,7 @@ func _props() -> void:
 					for lv in 4:
 						for i in (2 if lv % 2 == 0 else 3):
 							for w in (2 if lv < 2 else 1):
-								var o := Vector3((i - .5) * 1.0 if lv % 2 == 0 else (i - 1) * .72, lv * .295, (w - .5) * .42 if lv < 2 else 0.0); add.call("bag", m + Basis(Vector3.UP, ry) * o, Vector3(1.04, .34, .48), ry + rng.randf_range(-.07, .07))
+								var o := Vector3((i - .5) * 1.0 if lv % 2 == 0 else (i - 1) * .72, lv * .295, (w - .5) * .42 if lv < 2 else 0.0); add.call("bag", m + Basis(Vector3.UP, ry) * o, Vector3(1.03 if lv % 2 == 0 else .77, .34, .48), ry + rng.randf_range(-.07, .07))
 				"n":
 					if ch(x + 1, z) == "n" and ch(x - 1, z) != "n":
 						if desert() and (x + z) % 3 == 0: add.call("hand_cart_sacks", m + Vector3(1, 0, 0), Vector3(1.7, 1.3, 3.7), PI / 2)
@@ -275,11 +277,13 @@ func _props() -> void:
 				"s": add.call("market_stall_red" if (x + z) % 2 else "market_stall_blue", m, Vector3(2.35, 2.35, 1.9), PI / 2 * (rng.randi() % 4))
 	_decor(add)
 	for n in put:
-		var sc: Node3D = load("res://assets/real/" + PROP[n] if PROP.has(n) else "res://assets/deco/%s.glb" % n).instantiate(); add_child(sc); var bb := AABB(); var first := true; var mis := sc.find_children("*", "MeshInstance3D", true, false)
+		var sc: Node3D = _bag_node() if n == "bag" else load("res://assets/real/" + PROP[n] if PROP.has(n) else "res://assets/deco/%s.glb" % n).instantiate(); add_child(sc); var bb := AABB(); var first := true; var mis := sc.find_children("*", "MeshInstance3D", true, false)
 		for q in mis: var b: AABB = q.global_transform * q.get_aabb(); bb = b if first else bb.merge(b); first = false
 		if n == "car" and bb.size.x > bb.size.z:
 			for e in put[n]: e[2] = 0.0
 		for q in mis:
+			var msh: Mesh = q.mesh; var lp := "res://assets/low/%s_%d.res" % [n, mis.find(q)]
+			if LOW.has(n) and ResourceLoader.exists(lp): msh = load(lp); msh.surface_set_material(0, q.mesh.surface_get_material(0))
 			# куски по 24 м, чтобы невидимое отсекалось
 			var cells := {}
 			for e in put[n]:
@@ -288,14 +292,16 @@ func _props() -> void:
 				var k: Vector3 = e[1] / bb.size if e[1].x > 0 else Vector3.ONE * e[1].y / bb.size.y
 				cells[ck].append(Transform3D(Basis(Vector3.UP, e[2]) * Basis.from_scale(k), e[0]) * Transform3D(Basis.IDENTITY, -Vector3(bb.get_center().x, bb.position.y, bb.get_center().z)) * q.global_transform)
 			for ck in cells:
-				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q.mesh; mm.use_colors = pcol.size() > 0; mm.instance_count = cells[ck].size(); plog.append([q.mesh, cells[ck], bb.size.y])
+				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = msh; mm.use_colors = pcol.size() > 0; mm.instance_count = cells[ck].size(); plog.append([msh, cells[ck], bb.size.y])
 				for i in cells[ck].size():
 					mm.set_instance_transform(i, cells[ck][i])
 					if pcol.size(): mm.set_instance_color(i, pcol[pi_] if pi_ < pcol.size() else Color.WHITE); pi_ += 1
-				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.lod_bias = .7; add_child(mi); if pcol.size(): _tintable(q.mesh)
+				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.lod_bias = .7; add_child(mi); if pcol.size(): _tintable(msh)
 				if not PROP.has(n) and bb.size.y < 1.0: mi.visibility_range_end = 46; mi.cast_shadow = 1 if bb.size.y > .5 else 0
 		remove_child(sc); sc.queue_free()
 
+func _bag_node() -> Node3D:
+	var o := Node3D.new(); var i := MeshInstance3D.new(); i.mesh = load("res://assets/low/bag.res"); o.add_child(i); return o
 ## Материал предмета принимает цвет экземпляра (освещённость места)
 func _tintable(m: Mesh) -> void:
 	for i in m.get_surface_count():
