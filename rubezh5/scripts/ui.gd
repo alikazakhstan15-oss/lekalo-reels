@@ -1,7 +1,9 @@
 class_name UI
 const ACC := Color(1.0, .62, .18)
-const BG := Color(.055, .067, .086, .93)
-const BLUE := Color(.17, .6, .78)
+const BG := Color(.045, .052, .064, .86)
+const BLUE := Color(.36, .72, .92)
+const GRN := Color(.30, .56, .20)
+const SEL := Color(.80, .85, .90)
 static var head: Font = load("res://assets/font/head.tres")
 static var _th: Theme
 
@@ -12,10 +14,10 @@ static func sb(c: Color, r := 2, bw := 0, bc := Color.TRANSPARENT, mg := 12) -> 
 static func theme() -> Theme:
 	if _th: return _th
 	var t := Theme.new(); t.default_font_size = 20
-	t.set_stylebox("normal", "Button", sb(Color(.13,.155,.195,.95))); t.set_stylebox("hover", "Button", sb(Color(.18,.215,.27,.98))); t.set_stylebox("pressed", "Button", sb(ACC)); t.set_stylebox("focus", "Button", StyleBoxEmpty.new()); t.set_stylebox("disabled", "Button", sb(Color(.09,.1,.12,.8))); t.set_stylebox("hover_pressed", "Button", sb(ACC.lightened(.1)))
+	t.set_stylebox("normal", "Button", sb(Color(.15,.17,.20,.80))); t.set_stylebox("hover", "Button", sb(Color(.24,.27,.31,.9))); t.set_stylebox("pressed", "Button", sb(SEL)); t.set_stylebox("focus", "Button", StyleBoxEmpty.new()); t.set_stylebox("disabled", "Button", sb(Color(.09,.1,.12,.8))); t.set_stylebox("hover_pressed", "Button", sb(ACC.lightened(.1)))
 	t.set_color("font_color", "Button", Color(.92,.94,.97)); t.set_color("font_pressed_color", "Button", Color(.08,.07,.05)); t.set_color("font_hover_pressed_color", "Button", Color(.08,.07,.05)); t.set_color("font_disabled_color", "Button", Color(.4,.43,.48))
 	t.set_stylebox("panel", "PanelContainer", sb(BG, 0, 1, Color(.55,.7,.82,.2), 20))
-	t.set_stylebox("slider", "HSlider", sb(Color(1,1,1,.14), 4, 0, Color(), 3)); t.set_stylebox("grabber_area", "HSlider", sb(ACC, 4, 0, Color(), 3)); t.set_stylebox("grabber_area_highlight", "HSlider", sb(ACC, 4, 0, Color(), 3))
+	t.set_stylebox("slider", "HSlider", sb(Color(1,1,1,.14), 4, 0, Color(), 3)); t.set_stylebox("grabber_area", "HSlider", sb(BLUE, 4, 0, Color(), 3)); t.set_stylebox("grabber_area_highlight", "HSlider", sb(BLUE, 4, 0, Color(), 3))
 	var g := Image.create(28, 28, false, Image.FORMAT_RGBA8)
 	for y in 28:
 		for x in 28: g.set_pixel(x, y, Color(1,1,1, clampf(13.5 - Vector2(x - 13.5, y - 13.5).length(), 0, 1)))
@@ -26,8 +28,8 @@ static func btn(text: String, cb: Callable, fs := 20, mn := Vector2(0, 50)) -> B
 	var b := Button.new(); b.text = text; b.custom_minimum_size = mn; b.add_theme_font_size_override("font_size", fs); b.focus_mode = Control.FOCUS_NONE
 	b.pressed.connect(func(): Sfx.ui("ui", -6); cb.call()); return b
 static func primary(text: String, cb: Callable, fs := 26, mn := Vector2(0, 64)) -> Button:
-	var b := btn(text, cb, fs, mn); b.add_theme_stylebox_override("normal", sb(ACC)); b.add_theme_stylebox_override("hover", sb(ACC.lightened(.15))); b.add_theme_stylebox_override("pressed", sb(ACC.darkened(.15)))
-	for c in ["font_color","font_hover_color"]: b.add_theme_color_override(c, Color(.09,.07,.04))
+	var b := btn(text, cb, fs, mn); b.add_theme_stylebox_override("normal", sb(GRN)); b.add_theme_stylebox_override("hover", sb(GRN.lightened(.12))); b.add_theme_stylebox_override("pressed", sb(GRN.darkened(.2)))
+	for c in ["font_color","font_hover_color","font_pressed_color"]: b.add_theme_color_override(c, Color.WHITE)
 	return b
 static func lbl(text: String, fs := 20, c := Color(.92,.94,.97)) -> Label:
 	var l := Label.new(); l.text = text; l.add_theme_font_size_override("font_size", fs); l.add_theme_color_override("font_color", c); return l

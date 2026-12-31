@@ -41,7 +41,8 @@ const DATA := {
 	[7,7,1,1,"O"],[8,7,1,1,"o"],[7,8,1,1,"o"],[9,10,2,1,"n"],[11,4,1,1,"t"],[3,11,1,1,"O"],[3,12,1,1,"o"],[13,8,1,2,"b"],[14,11,1,1,"o"],[9,13,1,1,"O"],[8,13,1,1,"o"],[3,3,1,1,"y"],[11,14,1,1,"s"],[5,14,2,1,"b"],[4,6,1,1,"o"],[14,3,1,1,"O"],
 	[7,27,1,1,"o"],[4,23,1,1,"o"],[9,30,1,1,"O"],[14,24,1,1,"o"],[4,31,1,1,"t"],[17,22,1,1,"t"],[9,20,1,1,"t"],
 	# двор атаки
-	[11,35,2,1,"n"],[4,37,1,1,"O"],[9,37,1,1,"o"],[16,34,1,1,"y"],[18,39,1,1,"y"],[33,39,1,1,"y"],[36,37,1,1,"o"],[44,34,1,1,"O"],[39,36,2,1,"s"],[30,34,1,1,"s"],[20,33,1,1,"t"],[46,36,1,1,"t"]],
+	[11,35,2,1,"n"],[4,37,1,1,"O"],[9,37,1,1,"o"],[16,34,1,1,"y"],[18,39,1,1,"y"],[33,39,1,1,"y"],[36,37,1,1,"o"],[44,34,1,1,"O"],[39,36,2,1,"s"],[30,34,1,1,"s"],[20,33,1,1,"t"],[46,36,1,1,"t"],
+	[37,10,1,1,"y"],[44,7,1,1,"s"],[6,11,1,1,"s"],[10,6,1,1,"y"],[21,35,1,1,"t"],[30,36,1,1,"o"],[26,24,1,1,"s"],[25,3,1,1,"y"],[43,22,1,1,"t"],[42,31,1,1,"s"],[12,10,1,1,"t"],[41,12,1,1,"b"],[8,36,1,1,"s"],[37,35,1,1,"y"]],
 	"sails":[[33,6,5,4,6.2,Color(.75,.3,.18)],[22,16,7,3,5.6,Color(.2,.45,.5)],[3,6,5,4,6.0,Color(.85,.6,.2)],[22,4,5,3,6.4,Color(.7,.26,.2)],[41,24,6,3,5.8,Color(.2,.45,.5)],[23,35,5,3,6.2,Color(.85,.6,.2)]],
 	"sites":[["A",[35,5,8,6]],["B",[5,5,7,7]]],
 	"spawns":[[[21,37],[23,37],[25,37],[27,37],[29,37],[22,38],[26,38],[28,38]],[[21,5],[23,5],[25,5],[27,5],[29,5],[22,6],[26,6],[28,6]]],
@@ -172,6 +173,12 @@ func setup(map_id: String) -> void:
 
 ## Модели предметов: одинаковые рисуются одним вызовом (MultiMesh)
 const PROP := {"crate":"wc/wooden_crate_01.gltf","blue":"barrel-blue.glb","car":"covered-car.glb","tyre":"tyre.glb","bag":"../w2/p_sandbag.glb"}
+## Мелочь вдоль стен: [модель, высота, вынос от стены]. Стоит вплотную и не мешает ходить
+const NEAR := {"bazar":[["potted_plant_02",.8],["planter_stone",.72],["planter_box_01",.42],["trashbag",.55],["metal_trash_can",.88],["cardboard_box_01",.36],["plastic_crate_02",.27],["wooden_barrels_01",.8],["wine_barrel_01",.78],["painted_wooden_bench",.85],["propane_tank",.55],["plastic_monobloc_chair_01",.85],["standing_chalkboard_01",1.0],["utility_box_01",1.1],["wooden_crate_02",.45]],
+	"port":[["trashbag",.55],["metal_trash_can",.88],["metal_jerrycan",.45],["metal_tool_chest",.65],["portable_generator",.58],["utility_box_01",1.12],["utility_box_02",1.12],["hand_truck",1.35],["old_military_crate",.3],["barrel_stove",.86],["propane_tank",.55],["fire_hydrant",.8],["cardboard_box_01",.38],["plastic_crate_01",.28]]}
+const INSIDE := [["steel_frame_shelves_01",2.1],["cardboard_box_01",.4],["plastic_crate_02",.27],["old_military_crate",.32],["metal_tool_chest",.65],["wooden_barrels_01",.85],["plastic_monobloc_chair_01",.85],["trashbag",.5]]
+const STACK := ["cardboard_box_01","plastic_crate_01","plastic_crate_02","old_military_crate","wooden_crate_02"]
+const AWN := ["awning_24_red","awning_24_blue","awning_24_ochre"]
 func _props() -> void:
 	var put := {}; rng.seed = hash(id + "p")
 	var add := func(n: String, p: Vector3, size: Vector3, ry: float) -> void:      # size: нужные габариты, 0 — сохранить пропорции
@@ -183,11 +190,11 @@ func _props() -> void:
 			match ch(x, z):
 				"o", "P":
 					if ch(x, z) == "P": m.y = RAMP_H
-					add.call("crate", m, Vector3(1.86, 1.25, 1.86), j + PI / 2 * (rng.randi() % 4))
-				"O": add.call("crate", m, Vector3(1.9, 1.25, 1.9), j); add.call("crate", m + Vector3(0, 1.25, 0), Vector3(1.7, 1.0, 1.7), -j * 2 + PI / 2)
+					var q := rng.randf(); add.call("crate" if q < .5 else ("pallet_boxes" if q < .78 else "pallet_sacks"), m, Vector3(1.86, 1.25, 1.86), j + PI / 2 * (rng.randi() % 4))
+				"O": add.call("crate", m, Vector3(1.9, 1.25, 1.9), j); add.call("crate" if rng.randf() < .55 else "pallet_boxes", m + Vector3(0, 1.25, 0), Vector3(1.7, 1.0, 1.7), -j * 2 + PI / 2)
 				"t":
 					var q := 0
-					for o in [Vector3(-.38,0,-.36), Vector3(.38,0,-.32), Vector3(.02,0,.4)]: add.call("blue", m + o, Vector3(0, .95, 0), rng.randf() * TAU); q += 1
+					for o in [Vector3(-.38,0,-.36), Vector3(.38,0,-.32), Vector3(.02,0,.4)]: add.call(["blue","barrel_stove","blue"][rng.randi() % 3] if id != "bazar" else ["blue","wooden_barrels_01","wine_barrel_01","barrel_stove"][rng.randi() % 4], m + o, Vector3(0, .95, 0), rng.randf() * TAU); q += 1
 					add.call("tyre", m + Vector3(.85, 0, .75), Vector3(0, .2, 0), j)
 				"b":
 					var hz := ch(x - 1, z) == "b" or ch(x + 1, z) == "b" or ch(x, z - 1) != "b" and ch(x, z + 1) != "b"; var ry := 0.0 if hz else PI / 2
@@ -196,9 +203,13 @@ func _props() -> void:
 							for w in (2 if lv < 2 else 1):
 								var o := Vector3((i - .5) * 1.0 if lv % 2 == 0 else (i - 1) * .72, lv * .295, (w - .5) * .42 if lv < 2 else 0.0); add.call("bag", m + Basis(Vector3.UP, ry) * o, Vector3(1.04, .34, .48), ry + rng.randf_range(-.07, .07))
 				"n":
-					if ch(x + 1, z) == "n" and ch(x - 1, z) != "n": add.call("car", m + Vector3(1, 0, 0), Vector3(0, 1.45, 0), PI / 2)
+					if ch(x + 1, z) == "n" and ch(x - 1, z) != "n":
+						if id == "bazar" and (x + z) % 3 == 0: add.call("hand_cart_sacks", m + Vector3(1, 0, 0), Vector3(1.7, 1.3, 3.7), PI / 2)
+						else: add.call("car", m + Vector3(1, 0, 0), Vector3(0, 1.45, 0), PI / 2)
+				"s": add.call("market_stall_red" if (x + z) % 2 else "market_stall_blue", m, Vector3(2.35, 2.35, 1.9), PI / 2 * (rng.randi() % 4))
+	_decor(add)
 	for n in put:
-		var sc: Node3D = load("res://assets/real/" + PROP[n]).instantiate(); add_child(sc); var bb := AABB(); var first := true; var mis := sc.find_children("*", "MeshInstance3D", true, false)
+		var sc: Node3D = load("res://assets/real/" + PROP[n] if PROP.has(n) else "res://assets/deco/%s.glb" % n).instantiate(); add_child(sc); var bb := AABB(); var first := true; var mis := sc.find_children("*", "MeshInstance3D", true, false)
 		for q in mis: var b: AABB = q.global_transform * q.get_aabb(); bb = b if first else bb.merge(b); first = false
 		if n == "car" and bb.size.x > bb.size.z:
 			for e in put[n]: e[2] = 0.0
@@ -214,7 +225,46 @@ func _props() -> void:
 				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = q.mesh; mm.instance_count = cells[ck].size()
 				for i in cells[ck].size(): mm.set_instance_transform(i, cells[ck][i])
 				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.lod_bias = .7; add_child(mi)
+				if not PROP.has(n) and bb.size.y < 1.0: mi.visibility_range_end = 46; mi.cast_shadow = 1 if bb.size.y > .5 else 0
 		remove_child(sc); sc.queue_free()
+
+## Улица обжита: навесы, балконы, фонари и кондиционеры на стенах, под ними утварь, ящики, цветы
+func _decor(add: Callable) -> void:
+	var bz := id == "bazar"; var near: Array = NEAR.get(id, NEAR.port)
+	for z in H:
+		for x in W:
+			if ch(x, z) != "#": continue
+			var hh := bh(x, z)
+			for k in 4:
+				var nx: int = x + DIRS[k][0]; var nz: int = z + DIRS[k][1]; var o := ch(nx, nz)
+				if not o in [".", ",", "r"]: continue
+				var e := edge(x, z, k); var n: Vector3 = e[2]; var c: Vector3 = (e[0] + e[1]) / 2; var al: Vector3 = (e[1] - e[0]).normalized(); var ry := atan2(n.x, n.z); var i := x if n.x == 0 else z; var r := rng.randf()
+				if o == "r":
+					if r < .30: var q: Array = INSIDE[rng.randi() % INSIDE.size()]; add.call(q[0], c + n * .32 + al * rng.randf_range(-.4, .4), Vector3(0, q[1], 0), ry)
+					continue
+				# на стене
+				var w := rng.randf()
+				if bz:
+					if i % 2 == 1 and w < .34: add.call(AWN[(x / 5 + z / 5) % 3], c + n * .62 + Vector3(0, 2.62, 0), Vector3(2.0, .85, 1.25), ry)
+					elif i % 2 == 0 and w < .30 and hh > 5.8: add.call("balcony_iron", c + n * .32 + Vector3(0, 3.18, 0), Vector3(1.75, 1.3, .62), ry)
+					elif w < .44: add.call("street_lamp_02", c + n * .42 + Vector3(0, 2.7, 0), Vector3(0, 1.35, 0), ry)
+					elif w < .54: add.call("exterior_aircon_unit", c + n * .24 + al * .3 + Vector3(0, 3.0, 0), Vector3(0, .85, 0), ry)
+					elif w < .58: add.call("security_camera_01", c + n * .3 + Vector3(0, 3.1, 0), Vector3(0, .3, 0), ry)
+				else:
+					if w < .16: add.call("industrial_wall_lamp", c + n * .08 + Vector3(0, 2.7, 0), Vector3(0, .45, 0), ry)
+					elif w < .30: add.call("exterior_aircon_unit", c + n * .24 + Vector3(0, 3.0, 0), Vector3(0, .95, 0), ry)
+					elif w < .38: add.call("power_box_01", c + n * .22 + Vector3(0, 1.25, 0), Vector3(0, .6, 0), ry)
+					elif w < .43 and id == "port": add.call("lifebuoy", c + n * .1 + Vector3(0, 1.4, 0), Vector3(0, .8, 0), ry)
+					elif w < .50: add.call("security_camera_01", c + n * .3 + Vector3(0, 3.1, 0), Vector3(0, .3, 0), ry)
+				# у стены
+				if r > .62: continue
+				var a: Array = near[rng.randi() % near.size()]; var p: Vector3 = c + n * .36 + al * rng.randf_range(-.45, .45); var sk := rng.randf_range(-.12, .12); add.call(a[0], p, Vector3(0, a[1], 0), ry + sk)
+				if a[0] in STACK:
+					for q in 1 + rng.randi() % 2: add.call(a[0], p + Vector3(0, a[1] * (q + 1) * .97, 0), Vector3(0, a[1], 0), ry + rng.randf_range(-.3, .3))
+					if r < .25: add.call(a[0], p + al * .62, Vector3(0, a[1], 0), ry + rng.randf_range(-.4, .4))
+				elif a[0] == "planter_box_01":
+					for q in 3: add.call("shrub_01", p + al * (q - 1) * .26 + Vector3(0, .3, 0), Vector3(0, rng.randf_range(.45, .7), 0), rng.randf() * TAU)
+				elif a[0] == "trashbag" and r < .3: add.call("trashbag", p + al * .5, Vector3(0, .42, 0), rng.randf() * TAU)
 
 func material(n: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -370,7 +420,7 @@ func build_mesh(ao: bool) -> ArrayMesh:
 				"#": _building(x, z)
 				"r", "d", "a": _roofed(x, z, c)
 				"w": _wall_low(mid)
-				"s": _stall(x, z, mid)
+				"s": pass
 				"y": _palm(mid)
 				"c", "K": _container(x, z, c)
 				"p": _platform(x, z)
@@ -508,9 +558,6 @@ func _facade(x: int, z: int, k: int, e: Array, hh: float, tint: Color) -> void:
 				var sc: Color = [Color(0.16,0.4,0.45),Color(0.36,0.24,0.14),Color(0.22,0.42,0.3)][(x / 7 + z / 6) % 3]
 				for s in [-1, 1]:
 					box("wood", wc + n * 0.08 + along * s * (ww * .78), sz.call(ww * .46, wh, .07), sc * 1.8)
-			elif rng.randf() < 0.25:
-				box("flat", wc + n * .3 - Vector3(0, wh/2 + .5, 0), sz.call(.85, .6, .45), Color(.78,.78,.74), Basis.IDENTITY, true)
-				box("flat", wc + n * .53 - Vector3(0, wh/2 + .5, 0), sz.call(.5, .46, .02), Color(.2,.2,.2))
 			y += 2.9
 	# первый этаж
 	if ch(x + DIRS[k][0], z + DIRS[k][1]) in SOLID: return
@@ -524,12 +571,7 @@ func _facade(x: int, z: int, k: int, e: Array, hh: float, tint: Color) -> void:
 			for s in [-1, 1]: box("flat", c + n * .06 + along * s * .58 + Vector3(0,1.1,0), sz.call(.12, 2.25, .14), trim)
 			_arch(c + Vector3(0,2.2,0), n, along, .55, trim, false); box("flat", c + n * .1 + along * .38 + Vector3(0,1.05,0), sz.call(.05,.12,.06), Color(.8,.65,.25))
 			box("glow", c + n * .1 + Vector3(0,2.55,0), sz.call(.22,.14,.14), Color(1,.85,.55))
-	if bz and r > 0.42 and r < 0.6:
-		var cc: Color = CLOTH[rng.randi() % CLOTH.size()]
-		for s in 4:
-			var o := along * ((s - 1.5) * .5); var col := cc if s % 2 == 0 else Color(.92,.88,.78)
-			var a := c + n * .05 + o + Vector3(0,3.05,0); var b := c + n * 1.15 + o + Vector3(0,2.6,0); var hw := along * .25
-			quad("flat", a - hw, a + hw, b + hw, b - hw, col); quad("flat", b - hw, b + hw, b + hw - Vector3(0,.2,0), b - hw - Vector3(0,.2,0), col.darkened(.1))
+	if bz and r > 0.42 and r < 0.6: pass
 	elif r > 0.6 and r < 0.68:
 		quad_on("flat", c + n * .03 + Vector3(0,1.7,0), along, .8, 1.1, CLOTH[rng.randi() % CLOTH.size()].darkened(.1)); quad_on("flat", c + n * .035 + Vector3(0,1.85,0), along, .6, .45, Color(.93,.9,.82))
 	elif r > 0.68 and r < 0.78:
@@ -581,21 +623,6 @@ func _roofed(x: int, z: int, c: String) -> void:
 func _wall_low(m: Vector3) -> void:
 	box("conc", m + Vector3(0,.62,0), Vector3(2,1.24,2), Color(1,1,1)); box("flat", m + Vector3(0,1.2,0), Vector3(2.05,.1,2.05), Color(.42,.28,.17) if id == "bazar" else Color(.9,.7,.12))
 
-func _stall(x: int, z: int, m: Vector3) -> void:
-	box("wood", m + Vector3(0,.5,0), Vector3(1.9,1,1.9), Color(1.2,.9,.6)); box("wood", m + Vector3(0,1.0,0), Vector3(2,.06,2), Color(1.5,1.1,.7))
-	for sx in [-1,1]:
-		for sz in [-1,1]: box("wood", m + Vector3(sx*.92,1.25,sz*.92), Vector3(.08,2.5,.08), Color(1,.7,.45))
-	var cc: Color = CLOTH[(x * 3 + z) % CLOTH.size()]
-	for s in 5:
-		var a := -1.15 + s * .46; var col := cc if s % 2 == 0 else Color(.93,.89,.8)
-		quad("flat", m + Vector3(a,2.55,-1.15), m + Vector3(a+.46,2.55,-1.15), m + Vector3(a+.46,2.85,0), m + Vector3(a,2.85,0), col); quad("flat", m + Vector3(a,2.85,0), m + Vector3(a+.46,2.85,0), m + Vector3(a+.46,2.55,1.15), m + Vector3(a,2.55,1.15), col)
-	var fr := [Color(.85,.3,.12),Color(.92,.65,.1),Color(.45,.6,.15),Color(.6,.12,.2)]
-	for i in 3:
-		for j in 2:
-			var b := m + Vector3((i-1)*.6,1.04,(j-.5)*.8); box("wood", b + Vector3(0,.05,0), Vector3(.52,.12,.7), Color(1,.72,.45))
-			var f: Color = fr[rng.randi() % 4]
-			for q in 9: cyl("flat", b + Vector3((q%3-1)*.15,.08,(q/3-1)*.2), .07,.05,.1, f * rng.randf_range(.85,1.1), 6)
-
 func _palm(m: Vector3) -> void:
 	box("conc", m + Vector3(0,.35,0), Vector3(1.5,.7,1.5), Color(1,.92,.8)); box("flat", m + Vector3(0,.66,0), Vector3(1.3,.1,1.3), Color(.25,.17,.1))
 	var lean := Vector3(rng.randf_range(-.1,.1),0,rng.randf_range(-.1,.1)); var p := m + Vector3(0,.7,0)
@@ -624,7 +651,7 @@ func _container(x: int, z: int, c: String) -> void:
 				for s in [-.62,-.22,.22,.62]: box("flat", (e[0]+e[1])/2 + n*.06 + al*s + Vector3(0,y0+1.3,0), Vector3(.05,2.2,.05), Color(.75,.75,.75))
 			var q := (x if horiz else z) % 3
 			if not endcap and q == 0: box("flat", e[0] + n*.02 + al*.05 + Vector3(0,y0+1.3,0), Vector3(.12,2.55,.12), col.darkened(.35))
-			if not endcap and q == 1: quad_on("flat", (e[0]+e[1])/2 + n*.03 + Vector3(0,y0+1.6,0), al, 1.1, .5, Color(.92,.92,.9))
+			if not endcap and q == 1: quad_on("flat", (e[0]+e[1])/2 + n*.03 + Vector3(0,y0+1.6,0), al, .62, .3, Color(.62,.63,.60)); quad_on("flat", (e[0]+e[1])/2 + n*.035 + Vector3(0,y0+1.66,0), al, .46, .06, col.darkened(.4)); quad_on("flat", (e[0]+e[1])/2 + n*.035 + Vector3(0,y0+1.54,0), al, .3, .05, Color(.2,.21,.22))
 		if lv == 0 or c == "K":
 			var p := Vector3(x*C, y0+2.6, z*C); quad("corr", p, p+Vector3(C,0,0), p+Vector3(C,0,C), p+Vector3(0,0,C), col * 1.3)
 

@@ -58,7 +58,7 @@ func slot_rects() -> Array:
 func _vis(n: String) -> bool:
 	if n == "fire2": return Game.cfg.left_fire
 	if n == "use": return m.can_plant(m.player) or m.can_defuse(m.player)
-	if n == "ads": return not m.player.wdef().cls in ["knife","nade","shotgun"]
+	if n == "ads": return m.player.wdef().has("scope")
 	if n == "look": return m.player.cur != 4
 	if n == "reload": return m.player.wdef().cls != "knife" and m.player.cur != 4
 	return true
@@ -137,26 +137,39 @@ func _pause() -> void:
 	var s := UI.settings(m.apply_picture, func():
 		var l := LayoutEdit.new(); l.done = func(): pass; panel.add_child(l)); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s)
 
+## Закупка: колонки-сетка поверх игры, цена в углу, силуэт в середине
 func buy_menu() -> void:
 	var a := m.player
 	if a == null or not m.can_buy(a): return
-	var v := _open("buy", Vector2(1160, 620)); var free := m.price(a, "varan") == 0
-	var h := HBoxContainer.new(); var t := UI.lbl("Магазин", 28); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(t); h.add_child(UI.lbl("Бесплатно" if free else "%d ₽  " % a.money, 28, Color(.55,.95,.5))); h.add_child(UI.primary("Готово", close, 20, Vector2(140,48))); v.add_child(h)
-	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", 12); cols.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(cols)
-	for g in [["Пистолеты",["iskra","sokol","kobalt"]],["ПП и дробовики",["osa","ritm","molot","grom"]],["Винтовки",["bars","varan","grifon","strizh","arktika"]],["Гранаты",["he","flash","smoke","fire"]],["Защита",["armor","helmet","kit"]]]:
-		var col := VBoxContainer.new(); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.add_theme_constant_override("separation", 8); col.add_child(UI.lbl(g[0], 17, UI.ACC)); cols.add_child(col)
+	_open("buy", Vector2(10, 10)); panel.get_child(1).queue_free(); var S := c.size; var free := m.price(a, "varan") == 0; (panel.get_child(0) as ColorRect).color = Color(.02,.03,.04,.62)
+	var P := func(n: Control, p: Vector2, z: Vector2): panel.add_child(n); n.position = p; n.size = z
+	var groups := [["СНАРЯЖЕНИЕ",["armor","helmet","kit"]],["ПИСТОЛЕТЫ",["iskra","sokol","kobalt"]],["ПП И ДРОБОВИКИ",["osa","ritm","molot","grom"]],["ВИНТОВКИ",["bars","varan","grifon","strizh","arktika"]],["ГРАНАТЫ",["he","flash","smoke","fire"]]]
+	var gap := 8.0; var W := minf(S.x - 120, 1180); var cw := (W - gap * 4) / 5; var x0 := (S.x - W) / 2; var hh := 104.0
+	var top := Control.new(); top.mouse_filter = 2; P.call(top, Vector2(x0, 22), Vector2(W, 56)); top.draw.connect(func():
+		top.draw_rect(Rect2(0, 0, W, 56), Color(.03,.035,.045,.82)); top.draw_rect(Rect2(0, 54, W, 2), UI.BLUE); top.draw_string(UI.head, Vector2(18, 38), "ЗАКУПКА", 0, -1, 28, Color.WHITE)
+		top.draw_string(UI.head, Vector2(0, 39), "БЕСПЛАТНО" if free else "$%d" % a.money, 1, W, 30, Color(.55,.9,.45)))
+	P.call(UI.primary("ГОТОВО", close, 20, Vector2(150, 44)), Vector2(x0 + W - 156, 28), Vector2(150, 44))
+	for gi in groups.size():
+		var g: Array = groups[gi]; var x := x0 + gi * (cw + gap); var y := 122.0; var t := UI.lbl(g[0], 18, Color(.78,.84,.9)); t.add_theme_font_override("font", UI.head); P.call(t, Vector2(x + 4, 88), Vector2(cw, 28))
 		for id in g[1]:
 			if m.mode == "bomb" and Weapons.SIDE.get(id, a.side) != a.side: continue
 			if id == "kit" and (a.side != 1 or m.mode != "bomb"): continue
 			var p := m.price(a, id); var nm: String = {"armor":"Бронежилет","helmet":"Броня и шлем","kit":"Набор сапёра"}.get(id, Weapons.D[id].name if Weapons.D.has(id) else "")
 			var have: bool = (id == "armor" and a.armor >= 100) or (id == "helmet" and a.helmet and a.armor >= 100) or (id == "kit" and a.kit) or (id in Weapons.NADES and id in a.nades) or (Weapons.D.has(id) and Weapons.D[id].slot != 4 and a.slots[Weapons.D[id].slot] != null and a.slots[Weapons.D[id].slot].id == id)
-			var b := UI.btn("", func():
-				if m.buy(a, id): buy_menu(), 16, Vector2(0, 88)); b.disabled = a.money < p; col.add_child(b)
-			if have: b.add_theme_stylebox_override("normal", UI.sb(Color(.16,.24,.18,.95), 8, 2, Color(.45,.8,.45)))
-			var ic := Weapons.icon(id)
-			if ic: var tr := TextureRect.new(); tr.texture = ic; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); tr.offset_left = 14; tr.offset_right = -14; tr.offset_top = 6; tr.offset_bottom = -32; tr.mouse_filter = 2; tr.modulate = Color(1,1,1,.92 if a.money >= p else .3); b.add_child(tr)
-			var l := UI.lbl(nm, 15, Color(.92,.94,.97) if a.money >= p else Color(.45,.48,.52)); l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); l.offset_top = -28; l.offset_left = 10; l.mouse_filter = 2; b.add_child(l)
-			if not free: var l2 := UI.lbl("%d" % p, 15, Color(.55,.95,.5) if a.money >= p else Color(.8,.35,.3)); l2.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); l2.offset_top = -28; l2.offset_right = -10; l2.horizontal_alignment = 2; l2.mouse_filter = 2; b.add_child(l2)
+			var ok: bool = a.money >= p or free; var b := UI.btn("", func():
+				if m.buy(a, id): buy_menu(), 16, Vector2(cw, hh))
+			b.disabled = not ok; P.call(b, Vector2(x, y), Vector2(cw, hh)); y += hh + gap
+			var bc := Color(.45,.85,.4) if have else Color(1,1,1,.07)
+			for q in [["normal", Color(.10,.115,.135,.86)], ["hover", Color(.2,.23,.27,.92)], ["pressed", Color(.3,.36,.42,.95)], ["disabled", Color(.06,.07,.08,.8)]]: b.add_theme_stylebox_override(q[0], UI.sb(q[1], 0, 2 if have else 1, bc))
+			b.draw.connect(func():
+				var al := 1.0 if ok else .32; var ic := Weapons.icon(id); var w := minf(cw - 30, 150)
+				if ic: b.draw_texture_rect(ic, Rect2((cw - w) / 2, 18, w, w * .45), false, Color(1,1,1,al))
+				elif id == "kit": b.draw_rect(Rect2(cw/2 - 26, 34, 52, 30), Color(.6,.8,1,al), false, 3); b.draw_line(Vector2(cw/2 - 10, 34), Vector2(cw/2 + 10, 34), Color(.6,.8,1,al), 7); b.draw_line(Vector2(cw/2, 40), Vector2(cw/2, 58), Color(.6,.8,1,al), 4); b.draw_line(Vector2(cw/2 - 9, 49), Vector2(cw/2 + 9, 49), Color(.6,.8,1,al), 4)
+				else:
+					var o := Vector2(cw / 2 - (18 if id == "helmet" else 0), 46); b.draw_colored_polygon([o + Vector2(-19,-22), o + Vector2(-8,-22), o + Vector2(0,-14), o + Vector2(8,-22), o + Vector2(19,-22), o + Vector2(16,22), o + Vector2(-16,22)], Color(.9,.94,.98,al))
+					if id == "helmet": b.draw_arc(o + Vector2(44, 6), 15, PI, TAU, 20, Color(.9,.94,.98,al), 9); b.draw_rect(Rect2(o + Vector2(24, 6), Vector2(40, 6)), Color(.9,.94,.98,al))
+				b.draw_string(font, Vector2(9, hh - 10), nm, 0, cw - 16, 15, Color(.95,.97,1,al))
+				if not free: b.draw_string(UI.head, Vector2(0, 21), "$%d" % p, 2, cw - 9, 17, Color(.55,.9,.45) if ok else Color(.85,.35,.3)))
 
 func show_final() -> void:
 	if Game.auto: return
@@ -186,8 +199,8 @@ func _process(dt: float) -> void:
 
 func txt(p: Vector2, s: String, fs: int, col := Color.WHITE, al := 0, w := -1.0) -> void:
 	c.draw_string_outline(font, p, s, al, w, fs, 5, Color(0,0,0,col.a * .55)); c.draw_string(font, p, s, al, w, fs, col)
-func _disc(r: Rect2) -> void: c.draw_circle(r.get_center(), r.size.x / 2, Color(.07,.09,.12,.6))
-func plate(r: Rect2, col := Color(.05,.06,.08,.55)) -> void: c.draw_style_box(UI.sb(col, 7, 0, Color(), 0), r)
+func _disc(r: Rect2) -> void: TouchPad.plate(c, r, 9, Color(.035,.05,.07,.66), Color(.62,.74,.84,.45), 1.3)
+func plate(r: Rect2, col := Color(.03,.04,.05,.62)) -> void: c.draw_style_box(UI.sb(col, 0, 0, Color(), 0), r)
 
 func _paint() -> void:
 	var S := c.size; var a: Actor = m.player if m.player else m.me
@@ -237,16 +250,20 @@ func _top(S: Vector2) -> void:
 		"waves": mid = "Волна %d" % m.wave if m.wave_buy <= 0 else fmt(m.wave_buy)
 		"range": mid = "Полигон"
 		_: mid = fmt(m.time_left)
-	plate(Rect2(x-62, 8, 124, 42), Color(.05,.06,.08,.72)); txt(Vector2(x-62, 38), mid, 25 if mid.length() < 7 else 20, col, 1, 124)
+	var DK := Color(.03,.04,.05,.72); c.draw_rect(Rect2(x-46, 0, 92, 34), DK); hd(Vector2(x-60, 27), mid, 25 if mid.length() < 7 else 18, col, 1, 120)
 	if m.mode in ["bomb","tdm"]:
 		var my := m.me.team
 		for i in 2:
-			var t := my if i == 0 else 1 - my; var bx := x - 128 if i == 0 else x + 68; plate(Rect2(bx, 8, 60, 42), Color(Game.TEAM_COL[t], .8)); txt(Vector2(bx, 39), str(m.scores[t]), 27, Color.WHITE, 1, 60)
-			var j := 0
+			var t := my if i == 0 else 1 - my; var tc: Color = Game.TEAM_COL[t]; var bx := x - 46 if i == 0 else x + 1.0
+			c.draw_rect(Rect2(bx, 35, 45, 28), DK); c.draw_rect(Rect2(bx, 61, 45, 2), tc); hd(Vector2(bx, 57), str(m.scores[t]), 22, tc.lightened(.25), 1, 45); var j := 0
 			for q in m.actors:
 				if q.team != t: continue
-				var px := bx + 60 - 26 * (j + 1) - 66 if i == 0 else bx + 66 + 26 * j; plate(Rect2(px, 12, 22, 30), Color(Game.TEAM_COL[t], .75) if q.alive else Color(.1,.1,.12,.6))
-				if q.alive: c.draw_circle(Vector2(px+11, 22), 4.5, Color.WHITE); c.draw_rect(Rect2(px+4, 28, 14, 8), Color.WHITE); c.draw_rect(Rect2(px, 44, 22 * q.hp/100.0, 3), Color(.5,1,.5) if q.team == my else Color(0,0,0,0))
+				var px := x - 50 - 44 * (j + 1) if i == 0 else x + 50 + 44 * j; var r := Rect2(px, 4, 40, 40); c.draw_rect(r, Color(tc.darkened(.55), .85) if q.alive else Color(.05,.055,.065,.6)); var av = _ava(q)
+				if av: c.draw_texture_rect(av, r, false, Color.WHITE if q.alive else Color(.35,.35,.38,.55))
+				c.draw_rect(Rect2(px, 44, 40, 4), Color(0,0,0,.6))
+				if q.alive: c.draw_rect(Rect2(px, 44, 40 * (q.hp / 100.0 if q.team == my else 1.0), 4), tc)
+				else: c.draw_line(r.position + Vector2(10,10), r.end - Vector2(10,10), Color(1,.3,.25,.8), 3, true); c.draw_line(r.position + Vector2(30,10), r.position + Vector2(10,30), Color(1,.3,.25,.8), 3, true)
+				if q == m.me: c.draw_rect(r, Color(1,1,1,.8), false, 1.5)
 				j += 1
 	elif m.mode in ["ffa","race"]:
 		var l := m.actors.duplicate(); l.sort_custom(func(a, b): return (a.race_i if m.mode == "race" else a.kills) > (b.race_i if m.mode == "race" else b.kills)); var ld: Actor = l[0]
@@ -255,8 +272,13 @@ func _top(S: Vector2) -> void:
 	if m.player:
 		var tb := top_btns(); _disc(tb.pause); var p: Vector2 = tb.pause.get_center(); c.draw_rect(Rect2(p.x-8,p.y-9,5,18), Color.WHITE); c.draw_rect(Rect2(p.x+3,p.y-9,5,18), Color.WHITE)
 		_disc(tb.score); p = tb.score.get_center(); for i in 3: var bh: float = [9,18,13][i]; c.draw_rect(Rect2(p.x-10+i*8, p.y+9-bh, 5, bh), Color.WHITE)
-		if tb.has("buy"): plate(tb.buy, Color(UI.ACC,.9)); c.draw_string(font, tb.buy.position + Vector2(0,29), "МАГАЗИН", 1, tb.buy.size.x, 17, Color(.1,.07,.03))
+		if tb.has("buy"): TouchPad.plate(c, tb.buy, 9, Color(.035,.05,.07,.72), UI.ACC, 1.6); c.draw_string(UI.head, tb.buy.position + Vector2(0,28), "МАГАЗИН", 1, tb.buy.size.x, 18, UI.ACC)
 
+static var avs := {}
+func _ava(q: Actor) -> Texture2D:
+	var n: String = q.body.ch_name if q.body else "scout"
+	if not avs.has(n): var p := "res://assets/icons/av_%s.png" % n; avs[n] = load(p) if ResourceLoader.exists(p) else null
+	return avs[n]
 func _radar(a: Actor) -> void:
 	var o := Vector2(98, 98); var R := 86.0; var k := 2.6     # пикселей на метр
 	c.draw_circle(o, R + 3, Color(.05,.07,.10,.5)); var who: Actor = a if a.alive or m.player == null or m.player.spec == null else m.player.spec
@@ -320,7 +342,7 @@ func _stats(S: Vector2, a: Actor) -> void:
 		var ic: Texture2D = Weapons.icon(id) if id != "" else null
 		if ic: var ih := (r.size.y - 10); c.draw_texture_rect(ic, Rect2(r.get_center() - Vector2(ih * 2.22, ih) / 2, Vector2(ih * 2.22, ih)) if on else Rect2(r.position + Vector2(3, 5), Vector2(54, 24)), false, Color(1,1,1,1.0 if on else .62))
 		if i == 3 and a.nades.size() > 1: txt(r.end + Vector2(-14, -3), str(a.nades.size()), 13)
-	if m.mode in ["bomb","waves"]: hd(Vector2(16, 214), "%d ₽" % a.money, 23, Color(.6,.95,.55))
+	if m.mode in ["bomb","waves"]: hd(Vector2(16, 214), "$%d" % a.money, 23, Color(.6,.95,.55))
 	if a.bomb: plate(Rect2(12, 224, 150, 30), Color(.8,.3,.05,.75)); txt(Vector2(12, 245), "Заряд у тебя", 16, Color.WHITE, 1, 150)
 	if a.kit: txt(Vector2(14, 246), "Набор сапёра", 16, Color(.6,.8,1))
 

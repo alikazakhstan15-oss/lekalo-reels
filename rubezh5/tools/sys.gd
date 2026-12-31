@@ -1,5 +1,5 @@
 extends Node
-## Системные проверки: WHAT=touch|econ|replay|host|join|tabs godot --headless --fixed-fps 60 --path . res://tools/sys.tscn -- --touch --nosave
+## Для WHAT=replay нужен CLIPS=1. Системные проверки: WHAT=touch|econ|replay|host|join|tabs godot --headless --fixed-fps 60 --path . res://tools/sys.tscn -- --touch --nosave
 var bad := 0
 func ok(c: bool, s: String) -> void: print("print ", "OK   " if c else "FAIL ", s); bad += int(not c)
 func w(n: int) -> void:
@@ -31,7 +31,7 @@ func touch() -> void:
 	for i in 4: tap(m, i, Vector2.ZERO, false)
 	await w(40); ok(not m.hud.firing() and m.hud.stick == Vector2.ZERO, "всё отпущено"); tap(m, 0, TouchPad.pos("crouch", S), true); tap(m, 0, Vector2.ZERO, false); await w(30); ok(p.crouch > .8, "присед"); tap(m, 0, TouchPad.pos("crouch", S), true); tap(m, 0, Vector2.ZERO, false)
 	tap(m, 0, TouchPad.pos("reload", S), true); tap(m, 0, Vector2.ZERO, false); ok(p.reload_t > 0, "перезарядка"); await w(240); ok(p.wst().mag == 30, "магазин полон: %d" % p.wst().mag)
-	tap(m, 0, TouchPad.pos("ads", S), true); tap(m, 0, Vector2.ZERO, false); ok(p.ads, "прицел"); tap(m, 0, m.hud.slot_rects()[2].get_center(), true); tap(m, 0, Vector2.ZERO, false); await w(3); ok(p.cur == 3, "нож по касанию слота")
+	p.give("arktika"); p.select(1, true); await w(120); tap(m, 0, TouchPad.pos("ads", S), true); tap(m, 0, Vector2.ZERO, false); ok(p.ads, "прицел"); tap(m, 0, m.hud.slot_rects()[2].get_center(), true); tap(m, 0, Vector2.ZERO, false); await w(3); ok(p.cur == 3, "нож по касанию слота")
 	tap(m, 0, m.hud.top_btns().pause.get_center(), true); tap(m, 0, Vector2.ZERO, false); await w(2); ok(m.hud.panel != null, "пауза"); m.hud.close(); tap(m, 0, m.hud.top_btns().buy.get_center(), true); await w(2); ok(m.hud.panel_kind == "buy", "магазин")
 	for a in m.actors:
 		if a != p and a.alive:

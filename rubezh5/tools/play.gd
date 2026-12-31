@@ -45,7 +45,7 @@ func tp() -> void:
 	c.global_position = o + Vector3(0, 1.8, 1.6); c.look_at(o + Vector3(0,.6,-3)); await w(90); await shot("tp_dead")
 func hud() -> void:
 	await go({"mode":"bomb","map":"bazar","diff":0,"side":1,"rounds":4}); var p = m.me; p.money = 16000; await w(20); await shot("hud_freeze")
-	m.hud.call("toggle_shop") if m.hud.has_method("toggle_shop") else null; await w(10); await shot("hud_shop"); m.hud.call("toggle_shop") if m.hud.has_method("toggle_shop") else null
+	m.hud.buy_menu(); await w(10); await shot("hud_shop"); m.hud.close()
 	m.buy(p, "grifon"); m.buy(p, "helmet"); await w(60 * 16); await shot("hud_live")
 	m.throw(p, "smoke", p.eye() + p.look_dir(), p.look_dir() * 8 + Vector3(0,2,0)); m.throw(p, "fire", p.eye() + p.look_dir(), p.look_dir().rotated(Vector3.UP,.6) * 7 + Vector3(0,2,0)); await w(170); await shot("hud_smoke")
 	p.on_hurt(p.global_position + Vector3(5,0,0), 40, null); p.hp = 32; await shot("hud_hurt")
@@ -58,7 +58,7 @@ func an() -> void:
 	p.give("varan"); p.select(1, true); await w(8); await shot("an_draw1"); await w(20); await shot("an_draw2"); await w(60); await shot("an_idle")
 	p.slots[1].mag = 3; p.start_reload(); await w(26); await shot("an_rel1"); await w(22); await shot("an_rel2"); await w(38); await shot("an_rel3"); await w(28); await shot("an_rel4"); await w(60)
 	p.trig = true; await w(4); await shot("an_fire"); p.trig = false; await w(30); p.inspect(); await w(60); await shot("an_look")
-	p.give("iskra"); p.select(2, true); await w(90); await shot("an_pistol"); p.select(3, true); await w(70); await shot("an_knife"); p.swing = 1.0; await w(8); await shot("an_cut")
+	p.give("iskra"); p.select(2, true); await w(90); await shot("an_pistol"); p.select(3, true); await w(70); await shot("an_knife"); p.on_fire(); await w(8); await shot("an_cut")
 	p.give("arktika"); p.select(1, true); await w(120); await shot("an_awp")
 func rag() -> void:
 	await go({"mode":"range","map":"hangar","diff":1}); var p = m.me

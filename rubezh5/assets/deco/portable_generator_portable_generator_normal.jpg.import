@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c7kqkyj3wgfdr"
+path="res://.godot/imported/portable_generator_portable_generator_normal.jpg-d8f35ea187f1113b669909ecc6451579.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "827029a914cb51c30822535b362bdcec"
+}
+
+[deps]
+
+source_file="res://assets/deco/portable_generator_portable_generator_normal.jpg"
+dest_files=["res://.godot/imported/portable_generator_portable_generator_normal.jpg-d8f35ea187f1113b669909ecc6451579.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

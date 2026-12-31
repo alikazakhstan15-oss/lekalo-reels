@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://byoh7j64vvmyf"
+path="res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "ab0b2d4302f691199ab052eeb9de155b"
+}
+
+[deps]
+
+source_file="res://assets/w2/arktika_body_specularf0.jpg"
+dest_files=["res://.godot/imported/arktika_body_specularf0.jpg-b31a5b2b3dd8ece5ca1c615f903386fa.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
