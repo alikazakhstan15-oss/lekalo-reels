@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://tkbfsxlqcwq7"
+path.s3tc="res://.godot/imported/arktika_Color_77b38cf2-1c9a-4bf9-afe6-a85fcad5c278.jpg-ec35b107aee8f4a2deb7ae81bdc235c8.s3tc.ctex"
+path.etc2="res://.godot/imported/arktika_Color_77b38cf2-1c9a-4bf9-afe6-a85fcad5c278.jpg-ec35b107aee8f4a2deb7ae81bdc235c8.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "e9da67f932fe37dde88c775f4dcf7038"
+}
+
+[deps]
+
+source_file="res://assets/w2/arktika_Color_77b38cf2-1c9a-4bf9-afe6-a85fcad5c278.jpg"
+dest_files=["res://.godot/imported/arktika_Color_77b38cf2-1c9a-4bf9-afe6-a85fcad5c278.jpg-ec35b107aee8f4a2deb7ae81bdc235c8.s3tc.ctex", "res://.godot/imported/arktika_Color_77b38cf2-1c9a-4bf9-afe6-a85fcad5c278.jpg-ec35b107aee8f4a2deb7ae81bdc235c8.etc2.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0

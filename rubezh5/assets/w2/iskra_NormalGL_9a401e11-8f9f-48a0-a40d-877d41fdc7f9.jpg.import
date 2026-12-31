@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://4eynxekcy2g4"
+path.s3tc="res://.godot/imported/iskra_NormalGL_9a401e11-8f9f-48a0-a40d-877d41fdc7f9.jpg-f698d4cd662cf05cc4e6469c4bae7588.s3tc.ctex"
+path.etc2="res://.godot/imported/iskra_NormalGL_9a401e11-8f9f-48a0-a40d-877d41fdc7f9.jpg-f698d4cd662cf05cc4e6469c4bae7588.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "72ea9aa66ad349b5edc9613e7b8671bf"
+}
+
+[deps]
+
+source_file="res://assets/w2/iskra_NormalGL_9a401e11-8f9f-48a0-a40d-877d41fdc7f9.jpg"
+dest_files=["res://.godot/imported/iskra_NormalGL_9a401e11-8f9f-48a0-a40d-877d41fdc7f9.jpg-f698d4cd662cf05cc4e6469c4bae7588.s3tc.ctex", "res://.godot/imported/iskra_NormalGL_9a401e11-8f9f-48a0-a40d-877d41fdc7f9.jpg-f698d4cd662cf05cc4e6469c4bae7588.etc2.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=512
+detect_3d/compress_to=0
