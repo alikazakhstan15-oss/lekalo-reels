@@ -94,7 +94,7 @@ func _top() -> void:
 	# сверху справа: жетоны, уровень, звание
 	var rt := Control.new(); rt.mouse_filter = 2; _put(rt, Vector2(W - X0 - 330, 14)); rt.draw.connect(func():
 		rt.draw_rect(Rect2(0, 0, 150, 40), Color(.03,.036,.046,.78)); _txt(rt, Vector2(16, 28), "$" + str(Game.stats.coins), 24, Color(.62,.86,.45))
-		rt.draw_rect(Rect2(196, 0, 134, 40), Color(.03,.036,.046,.78)); badge(rt, Vector2(218, 20), 14, Game.rank_i()); _txt(rt, Vector2(240, 23), "УРОВЕНЬ %d" % Game.level(), 16, Color.WHITE, 0, 88); rt.draw_rect(Rect2(242, 29, 78, 4), Color(1,1,1,.18)); rt.draw_rect(Rect2(242, 29, 78 * _xp(), 4), UI.LB))
+		rt.draw_rect(Rect2(196, 0, 134, 40), Color(.03,.036,.046,.78)); badge(rt, Vector2(218, 20), 14, Game.rank_i()); _txt(rt, Vector2(242, 23), "УРОВ. %d" % Game.level(), 17); rt.draw_rect(Rect2(242, 29, 78, 4), Color(1,1,1,.18)); rt.draw_rect(Rect2(242, 29, 78 * _xp(), 4), UI.LB))
 	var pl := UI.btn("+", shop, 28, Vector2(40, 40)); _put(pl, Vector2(W - X0 - 180, 14), Vector2(40, 40)); for st in ["normal","hover","pressed"]: pl.add_theme_stylebox_override(st, UI.sb(UI.GRN if st == "normal" else UI.GRN.lightened(.15), 0, 0, Color(), 0))
 func _icon(c: CanvasItem, n: String, o: Vector2, k: Color) -> void:
 	match n:
