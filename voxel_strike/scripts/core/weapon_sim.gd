@@ -5,12 +5,10 @@ const EPS := 0.00001
 const TAP_BUFFER := 0.1       ## сколько живёт тап, сделанный чуть раньше готовности
 const INSPECT_TIME := 2.3
 const RECOIL_SCALE := 2.0     ## пуля уходит на два отклонения ствола
-const TRACKING := 0.45        ## доля отдачи, которую показывает камера
+const PATTERN_STEP := 0.1    ## шаг, на котором рассчитан рисунок: темп «Рифа»
 const PUNCH_EXP := 8.0
 const PUNCH_LIN := 18.0
 const PUNCH_VEL := 4.5
-const VIEW_EXTRA := 0.055
-const VIEW_DECAY := 18.0
 const LN10 := 2.302585
 
 static var _next_shot_id := 0
@@ -36,9 +34,7 @@ var heat := 0.0               ## дробный номер выстрела в �
 var burst := 0                ## выстрелов подряд с последнего нажатия
 var punch := Vector2.ZERO     ## отклонение ствола, градусы: вправо и вверх
 var punch_vel := Vector2.ZERO
-var view_punch := Vector2.ZERO
 var prev_punch := Vector2.ZERO
-var prev_view := Vector2.ZERO
 var penalty := 0.0            ## неточность от стрельбы и приземления, радианы
 var last_shot := -100.0
 var spread_enabled := true
@@ -121,9 +117,8 @@ func start_inspect() -> bool:
 ## Куда уйдёт следующая пуля относительно прицела без случайного разброса, градусы.
 func recoil_offset() -> Vector2: return punch * RECOIL_SCALE
 
-## Насколько отдача поднимает камеру, градусы.
-func camera_offset(f := 1.0) -> Vector2:
-	return prev_punch.lerp(punch, f) * RECOIL_SCALE * TRACKING + prev_view.lerp(view_punch, f)
+## Камера уходит ровно туда же, куда ствол: пуля летит в центр экрана, прицел с него не сдвигается.
+func camera_offset(f := 1.0) -> Vector2: return prev_punch.lerp(punch, f) * RECOIL_SCALE
 
 func scoped_index(ctx: Dictionary) -> int: return 1 if ctx.scoped else 0
 
@@ -149,24 +144,25 @@ func reset_recoil() -> void:
 	penalty = 0.0
 	punch = Vector2.ZERO
 	punch_vel = Vector2.ZERO
-	view_punch = Vector2.ZERO
 	prev_punch = Vector2.ZERO
-	prev_view = Vector2.ZERO
 
+## Пока серия идёт, время растягивается под темп оружия, поэтому рисунок у всех одинаковый.
+## После серии и у затворной «Линзы» отдача возвращается с обычной скоростью.
 func _decay(dt: float, crouch: float) -> void:
+	var paused := clock - last_shot > data.interval * 1.1
+	if not paused and data.interval < 0.5: dt *= PATTERN_STEP / data.interval
 	var a := punch * exp(-dt * PUNCH_EXP)
 	a = a.move_toward(Vector2.ZERO, PUNCH_LIN * dt)
 	a += punch_vel * dt * 0.5
 	punch_vel *= exp(-dt * PUNCH_VEL)
 	punch = a + punch_vel * dt * 0.5
-	view_punch *= exp(-dt * VIEW_DECAY)
 	if punch.length_squared() < 1e-6 and punch_vel.length_squared() < 1e-4:
 		punch = Vector2.ZERO
 		punch_vel = Vector2.ZERO
 	var k := clampf((heat - data.recovery_shots.x) / maxf(data.recovery_shots.y - data.recovery_shots.x, 1.0), 0.0, 1.0)
 	var t := lerpf(lerpf(data.recovery.x, data.recovery_final.x, k), lerpf(data.recovery.y, data.recovery_final.y, k), crouch)
 	penalty *= exp(-dt * LN10 / t)
-	if clock - last_shot > data.interval * 1.1: heat *= exp(-dt * LN10 * 2.0)
+	if paused: heat *= exp(-dt * LN10 * 2.0)
 
 ## Один шаг симуляции. ctx собирает Fighter.context(). Возвращает принятые выстрелы.
 func step(dt: float, ctx: Dictionary) -> Array[Dictionary]:
@@ -196,7 +192,6 @@ func step(dt: float, ctx: Dictionary) -> Array[Dictionary]:
 		shots.append(_shoot(pending_aim if pending else ctx.aim as Vector2, due, ctx))
 		pending = false
 	prev_punch = punch
-	prev_view = view_punch
 	_decay(dt, ctx.crouch)
 	clock += dt
 	return shots
@@ -213,10 +208,9 @@ func _shoot(aim: Vector2, due: float, ctx: Dictionary) -> Dictionary:
 	var v := Vector2.from_angle(a) * ra + Vector2.from_angle(b) * rb
 	var spread := Vector2(rad_to_deg(atan(v.x)), rad_to_deg(atan(v.y))) if spread_enabled else Vector2.ZERO
 	var k := data.kick(int(heat), ctx.scoped)
-	var force := k.y * (lerpf(0.75, 1.0, minf(1.0, burst / 4.0)) if data.automatic else 1.0)
+	var force := k.y * lerpf(0.75, 1.0, minf(1.0, heat / 4.0))
 	var impulse := Vector2(sin(deg_to_rad(k.x)), cos(deg_to_rad(k.x))) * force
 	punch_vel += impulse
-	view_punch += impulse * VIEW_EXTRA
 	penalty += data.inacc_fire
 	heat += 1.0
 	burst += 1

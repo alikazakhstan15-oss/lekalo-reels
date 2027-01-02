@@ -128,3 +128,22 @@ func _sniper(m: Node) -> void:
 	await secs(1.6)
 	m._world.rig.action("scope", true)
 	await secs(0.3)
+func _models(m: Node) -> void:       # бойцы обеих команд крупно, спереди и сзади
+	m.start_range("rif")
+	await secs(0.3)
+	var w: Node = m._world
+	w.controls.visible = false
+	w.hud.visible = false
+	w.rig.set_process(false)
+	w.rig.view.visible = false
+	var p := Vector3(0, 60, 0)
+	for i in 6:
+		var c := CharacterModel.new(i % 2)
+		w.add_child(c)
+		c.position = p + Vector3(i * 1.05 - 2.6, 0, 0)
+		c.set_gun(["rif", "roy", "linza", "shtrih", "rif", "rif"][i])
+		for k in 30: c.animate(0.016, Vector3.ZERO, PI + (0.5 if i % 2 else -0.5) if i < 4 else 0.4, 0.0, 0.0, false)
+	w.rig.camera.global_position = p + Vector3(0, 1.1, 2.9)
+	w.rig.camera.rotation = Vector3.ZERO
+	w.rig.camera.fov = 48
+	await wait(3)

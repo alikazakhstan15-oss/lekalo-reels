@@ -91,7 +91,6 @@ const EN := {
 	"Положи телефон неподвижно и нажми": "Lay the phone still and tap",
 	"Сбросить настройки вкладки": "Reset this tab",
 	"Стиль": "Style",
-	"Следовать за отдачей": "Follow recoil",
 	"Непрозрачность": "Opacity",
 	"Полная": "Full",
 	"Половина": "Half",

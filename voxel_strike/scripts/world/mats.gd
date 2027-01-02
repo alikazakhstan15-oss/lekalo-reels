@@ -18,13 +18,25 @@ static func detail(kind: String, view := false) -> StandardMaterial3D:
 	var key := kind + ("_v" if view else "")
 	if not _cache.has(key):
 		var s := _base(load("res://assets/textures/d_%s.png" % kind))
-		if view:
-			s.use_z_clip_scale = true
-			s.z_clip_scale = 0.12
-			s.use_fov_override = true
-			s.fov_override = 58.0
+		if view: _view(s)
 		_cache[key] = s
 	return _cache[key]
+
+## Модель из Blender: одна запечённая текстура на всю сетку.
+static func model(tex: String, view := false) -> StandardMaterial3D:
+	var key := "m" + tex + ("_v" if view else "")
+	if not _cache.has(key):
+		var s := _base(load("res://assets/models/%s.png" % tex))
+		s.vertex_color_use_as_albedo = false
+		if view: _view(s)
+		_cache[key] = s
+	return _cache[key]
+
+static func _view(s: StandardMaterial3D) -> void:
+	s.use_z_clip_scale = true
+	s.z_clip_scale = 0.12
+	s.use_fov_override = true
+	s.fov_override = 58.0
 
 static func flat(c: Color, unshaded := true) -> StandardMaterial3D:
 	var key := "f%s%s" % [c.to_html(), unshaded]

@@ -2,7 +2,7 @@ class_name MenuScene extends Node3D
 ## Фон меню «Волнорез»: персонаж, кран, утро. В «Арсенале» камера переходит к модели.
 const CAM := [Vector3(0.9, 1.55, 3.6), Vector3(-2.0, -4.0, 0)]
 var cam := Camera3D.new()
-var actor := CharacterModel.new(0, true)
+var actor := CharacterModel.new(0)
 var stand := Node3D.new()
 var _parts: Array[MeshInstance3D] = []
 var _gt := 3.0
@@ -37,10 +37,11 @@ func _ready() -> void:
 	Sfx.ambient(true)
 
 func show_weapon(id: String) -> void:
-	var p := WeaponModels.parts(id, false)
+	var p := WeaponModels.parts(id)
 	_parts[0].mesh = p.body
 	_parts[1].mesh = p.bolt
 	_parts[2].mesh = p.mag
+	for m in _parts: m.material_override = Mats.model(id)
 	_parts[2].position = WeaponModels.POINTS[id].mag
 	_spin = Vector2(0.5, 0.15)
 	_insp = -1.0
@@ -90,5 +91,5 @@ func _process(dt: float) -> void:
 
 func _current() -> String:
 	for id in WeaponData.ORDER:
-		if WeaponModels.parts(id, false).body == _parts[0].mesh: return id
+		if WeaponModels.parts(id).body == _parts[0].mesh: return id
 	return "rif"

@@ -8,7 +8,6 @@ var _sig := ""
 var _k := 1.0
 var _u := 1.0
 var _spread := 0.0
-var _off := Vector2.ZERO
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -19,7 +18,6 @@ func current() -> Dictionary: return profile if not profile.is_empty() else Sett
 func _process(_dt: float) -> void:
 	var c := current()
 	_spread = 0.0
-	_off = Vector2.ZERO
 	_k = get_viewport().get_final_transform().get_scale().y * get_global_transform().get_scale().y
 	_u = get_viewport_rect().size.y * _k / 1080.0
 	if fighter and camera and fighter.alive and fighter.weapon():
@@ -27,15 +25,11 @@ func _process(_dt: float) -> void:
 		var h := size.y * _k * 0.5 / tan(deg_to_rad(camera.fov * 0.5))
 		if c.style in [0, 1, 2, 7]: _spread = tan(deg_to_rad(fighter.current_spread())) * h
 		elif c.style == 5: _spread = w.penalty * h
-		if c.recoil:
-			var r := w.prev_punch.lerp(w.punch, Engine.get_physics_interpolation_fraction()) * WeaponSim.RECOIL_SCALE
-			_off = (camera.unproject_position(camera.global_position + Ballistics.direction(fighter.aim(), r) * 50.0) - get_viewport_rect().size * 0.5) * _k
 		visible = not (fighter.scope_t > 0.5) and w.data.scope_fov <= 0.0      # у снайперской винтовки прицела без оптики нет
 	elif fighter: visible = false
 	elif c.style in [0, 1, 2, 5, 7]: _spread = sample_gap * _u
 	_spread = roundf(minf(_spread, c.limit * _u))
-	_off = _off.round()
-	var s := "%s|%d|%s|%s|%.2f" % [CrosshairData.encode(c), _spread, _off, size, _k]
+	var s := "%s|%d|%s|%.2f" % [CrosshairData.encode(c), _spread, size, _k]
 	if s != _sig:
 		_sig = s
 		queue_redraw()
@@ -66,7 +60,7 @@ func _cross(o: Vector2, gap: float, l: float, t: float, col: Color, c: Dictionar
 func _draw() -> void:
 	var c := current()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / _k)
-	var o := (size * _k * 0.5).round() + _off
+	var o := (size * _k * 0.5).round()
 	var gap := roundf(c.gap * _u) + _spread
 	var t := maxf(1.0, roundf(c.thick * _u))
 	var l := roundf(c.len * _u)

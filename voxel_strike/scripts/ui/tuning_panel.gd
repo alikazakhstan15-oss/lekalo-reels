@@ -83,7 +83,6 @@ func _fill() -> void:
 		c.style = order[i]
 		Settings.touch_crosshair()
 		_fill.call_deferred()), not embedded))
-	_check("Следовать за отдачей", "recoil")
 	_box.add_child(_color_row("Цвет", "color"))
 	_num("alpha")
 	_box.add_child(OptionRows.line("Обводка", OptionRows.choice(["Нет", "Полная", "Половина"], c.outline, func(i: int) -> void:

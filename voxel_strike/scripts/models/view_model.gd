@@ -1,9 +1,5 @@
 class_name ViewModel extends Node3D
 ## Руки и оружие от первого лица. Только картинка: на расчёт выстрела не влияет.
-const SLEEVE := Color("33444f")
-const SLEEVE_D := Color("25323a")
-const GLOVE := Color("66757b")
-const GLOVE_L := Color("9fb0b6")
 const BASE := Vector3(0.235, -0.235, -0.57)
 var id := ""
 var _sway := Node3D.new()
@@ -30,7 +26,6 @@ var _bob := 0.0
 var _land := 0.0
 var _lag := Vector2.ZERO
 var _wall := 0.0
-var recoil := Vector2.ZERO           ## остаток отдачи сверх поворота камеры, градусы
 var _data: WeaponData
 static var _libs: Dictionary = {}
 
@@ -47,8 +42,8 @@ func _init() -> void:
 	_mag.add_child(_mag_mesh)
 	_pose.add_child(_arm_r)
 	_pose.add_child(_arm_l)
-	_arm_r.add_child(_mesh(_arm(1.0)))
-	_arm_l.add_child(_mesh(_arm(-1.0)))
+	_arm_r.add_child(_mesh(load("res://assets/models/arm_r.res")))
+	_arm_l.add_child(_mesh(load("res://assets/models/arm_l.res")))
 	var q := QuadMesh.new()
 	q.size = Vector2(0.2, 0.2)
 	var fm := StandardMaterial3D.new()
@@ -71,41 +66,18 @@ func _init() -> void:
 func _mesh(m: Mesh) -> MeshInstance3D:
 	var i := MeshInstance3D.new()
 	i.mesh = m
+	i.material_override = Mats.model("arms", true)
 	i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return i
-
-## Рука: ладонь в начале координат, предплечье уходит назад, вниз и наружу.
-static func _arm(side: float) -> ArrayMesh:
-	var b := BoxBuilder.new()
-	var r := Vector3(0.42, -0.22 * side, 0) if side > 0 else Vector3(0.38, 0.5, 0)
-	var back := Basis.from_euler(r) * Vector3.BACK
-	var up := Basis.from_euler(r) * Vector3.UP
-	if side > 0:
-		b.box(Vector3(0.012, -0.03, 0.035), Vector3(0.07, 0.085, 0.07), GLOVE, "cloth", 0, Vector3(0.25, 0, 0))
-		for i in 3: b.box(Vector3(-0.012, -0.022 - i * 0.026, -0.012 + i * 0.006), Vector3(0.068, 0.022, 0.03), GLOVE_L if i == 0 else GLOVE, "cloth", 0, Vector3(0.1, 0, 0))
-		b.box(Vector3(0.026, 0.016, -0.03), Vector3(0.016, 0.02, 0.075), GLOVE, "cloth")     # указательный
-		b.box(Vector3(-0.03, 0.02, 0.02), Vector3(0.018, 0.022, 0.06), GLOVE, "cloth")       # большой
-		b.box(Vector3(0.05, -0.02, 0.035), Vector3(0.006, 0.03, 0.04), Color("60d0c2"), "cloth")
-	else:
-		b.box(Vector3(-0.012, -0.018, 0.0), Vector3(0.09, 0.05, 0.085), GLOVE, "cloth")
-		for i in 4: b.box(Vector3(0.042, 0.012, -0.033 + i * 0.022), Vector3(0.018, 0.05, 0.019), GLOVE_L if i % 2 == 0 else GLOVE, "cloth")
-		b.box(Vector3(-0.052, 0.016, -0.012), Vector3(0.02, 0.056, 0.03), GLOVE, "cloth")
-		b.box(Vector3(-0.012, -0.045, 0.0), Vector3(0.05, 0.006, 0.05), Color("60d0c2"), "cloth")
-	var w := Vector3(0.012, -0.035, 0.05) if side > 0 else Vector3(-0.02, -0.025, 0.03)
-	b.box(w + back * 0.05, Vector3(0.075, 0.07, 0.05), GLOVE_L, "cloth", 0, r)                # манжета
-	b.box(w + back * 0.05 + up * 0.037, Vector3(0.04, 0.008, 0.03), Color("f4b551"), "cloth", 0, r)
-	b.box(w + back * 0.1, Vector3(0.095, 0.092, 0.05), SLEEVE_D, "cloth", 0, r)
-	b.box(w + back * 0.27, Vector3(0.105, 0.102, 0.3), SLEEVE, "cloth", 0, r)
-	b.box(w + back * 0.24, Vector3(0.109, 0.106, 0.045), Color("dfe3df"), "cloth", 0, r)
-	return b.commit(true)
 
 func equip(d: WeaponData) -> void:
 	_data = d
 	id = d.id
-	var p := WeaponModels.parts(id, true)
+	var p := WeaponModels.parts(id)
 	_body.mesh = p.body
 	_bolt_mesh.mesh = p.bolt
 	_mag_mesh.mesh = p.mag
+	for m: MeshInstance3D in [_body, _bolt_mesh, _mag_mesh]: m.material_override = Mats.model(id, true)
 	var pt: Dictionary = WeaponModels.POINTS[id]
 	_flash.position = pt.muzzle + Vector3(0, 0, -0.06)
 	if not _libs.has(id): _libs[id] = _make_library(d, pt)
@@ -192,7 +164,7 @@ func update(dt: float, speed: float, airborne: bool, wall_dist: float, scope: fl
 	# сдвиги как viewmodel_offset: x вправо, y вперёд, z вверх; больший угол обзора отодвигает модель
 	_sway.position += Vector3(Settings.num("vm_x") - 1.0, Settings.num("vm_z") + 1.0, 1.0 - Settings.num("vm_y")) * 0.0254 + Vector3(0, -0.02, -0.075) * (Settings.num("vm_fov") - 60.0) / 8.0
 	_sway.position = _sway.position.lerp(Vector3(0.0, BASE.y + 0.05, BASE.z + 0.05), scope)
-	_sway.rotation_degrees = Vector3(recoil.y * 0.55 + br * 0.25 + _lag.y * 0.9 + _wall * 24.0 - land * 60.0, 1.6 - _lag.x * 1.1 - recoil.x * 0.55, -_lag.x * 1.2 + sin(_walk) * 0.7 * _bob)
+	_sway.rotation_degrees = Vector3(br * 0.25 + _lag.y * 0.9 + _wall * 24.0 - land * 60.0, 1.6 - _lag.x * 1.1, -_lag.x * 1.2 + sin(_walk) * 0.7 * _bob)
 
 static func _make_library(d: WeaponData, pt: Dictionary) -> AnimationLibrary:
 	var lib := AnimationLibrary.new()

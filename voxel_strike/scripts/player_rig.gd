@@ -156,6 +156,11 @@ func _gyro(dt: float) -> void:
 	var flip := -1.0 if DisplayServer.screen_get_orientation() == DisplayServer.SCREEN_REVERSE_LANDSCAPE else 1.0
 	turn(Vector2(-rad_to_deg(g.x) * flip * Settings.num("gyro_x"), -rad_to_deg(-g.y) * flip * Settings.num("gyro_y")) * dt)
 
+## Поворот камеры по той же формуле, по которой летит пуля: центр экрана и есть точка попадания.
+static func look_rotation(aim: Vector2, recoil: Vector2) -> Vector3:
+	var d := Ballistics.direction(aim, recoil)
+	return Vector3(asin(clampf(d.y, -1.0, 1.0)), atan2(-d.x, -d.z), 0)
+
 func _process(dt: float) -> void:
 	if fighter == null: return
 	if fighter.alive:
@@ -164,9 +169,8 @@ func _process(dt: float) -> void:
 		camera.global_position = fighter.prev_pos.lerp(fighter.global_position, f) + Vector3.UP * (fighter.eye_height() + fighter.step_smooth)
 		var w := fighter.weapon()
 		var rc := w.camera_offset(f)
-		if Settings.flag("less_motion"): rc -= w.view_punch
-		camera.rotation = Vector3(fighter.cmd_pitch + deg_to_rad(rc.y), fighter.cmd_yaw - deg_to_rad(rc.x), 0)
-		view.recoil = w.recoil_offset() - rc
+		rc.y = minf(rc.y, 89.0 - rad_to_deg(fighter.cmd_pitch))
+		camera.rotation = look_rotation(Vector2(fighter.cmd_yaw, fighter.cmd_pitch), rc)
 		var z := w.data.scope_fov2 if zoom2 else w.data.scope_fov
 		camera.fov = lerpf(FOV, z if z > 0.0 else FOV, fighter.scope_t)
 		view.update(dt, fighter.h_speed(), fighter.is_airborne(), _wall, fighter.scope_t)

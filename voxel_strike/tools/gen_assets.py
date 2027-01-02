@@ -188,3 +188,4 @@ def sounds():
     n=N(6); x=lp(noise(n),420); x*=.5+.5*np.sin(np.arange(n)/SR*2*np.pi/3-1)**2
     g=np.zeros(n); k=N(.5); x[:k]=x[:k]*np.linspace(0,1,k)+x[-k:]*np.linspace(1,0,k); x=x[:-k]; x[-160:]=x[-160:]; save('ambient_sea',x,.35)
 textures(); sounds()
+import runpy; runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),'gen_blocks.py'))   # блоки мира в 256 px

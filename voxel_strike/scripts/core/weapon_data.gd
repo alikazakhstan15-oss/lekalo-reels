@@ -60,7 +60,7 @@ func kick(i: int, scoped: bool) -> Vector2:
 	var t: PackedVector2Array = _table[1 if scoped else 0]
 	return t[i % t.size()]
 
-## Автоматическое оружие сглаживает соседние толчки — так получается узнаваемый рисунок.
+## Соседние толчки сглаживаются — так получается узнаваемый рисунок.
 func _build() -> void:
 	for m in 2:
 		var r := SourceRng.new(recoil_seed)
@@ -68,6 +68,6 @@ func _build() -> void:
 		var cur := Vector2.ZERO
 		for i in 64:
 			var n := Vector2(r.between(-recoil_angle_var, recoil_angle_var), recoil_mag[m] + r.between(-recoil_mag_var[m], recoil_mag_var[m]))
-			cur = cur.lerp(n, 0.55) if automatic and i > 0 else n
+			cur = cur.lerp(n, 0.55) if i > 0 else n
 			t.append(cur)
 		_table.append(t)

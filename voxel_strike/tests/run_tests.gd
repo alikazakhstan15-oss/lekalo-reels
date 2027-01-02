@@ -69,14 +69,40 @@ func _weapons() -> void:
 	var w2 := sim("rif", 99); w2.spread_enabled = false
 	check("рисунок всегда один и тот же", hold(w2, 3.0).map(func(x: Dictionary) -> Vector2: return x.recoil) == pts)
 	w = sim("rif"); hold(w, 0.5)
-	check("камера показывает часть отдачи", w.camera_offset().y > 0.4 * w.recoil_offset().y and w.camera_offset().y < w.recoil_offset().y)
+	check("камера уходит вместе со стволом", w.camera_offset() == w.recoil_offset() and w.recoil_offset().y > 4.0)
+	var off_max := 0.0
+	for p: float in [-1.2, -0.5, 0.0, 0.6, 1.1]:
+		for q: Vector2 in pts:
+			if rad_to_deg(p) + q.y > 88.0: continue
+			off_max = maxf(off_max, (-Basis.from_euler(PlayerRig.look_rotation(Vector2(2.1, p), q)).z).angle_to(Ballistics.direction(Vector2(2.1, p), q)))
+	check("центр экрана совпадает с направлением каждой пули", off_max < 0.001, str(off_max))
+	for id: String in ["roy", "shtrih", "linza"]:
+		var d := WeaponData.get_by_id(id)
+		var alike := true
+		for i in 30: alike = alike and d.kick(i, false).is_equal_approx(WeaponData.get_by_id("rif").kick(i, false))
+		check("рисунок «%s» такой же, как у «Рифа»" % d.title, alike)
+	var ws := sim("roy"); ws.spread_enabled = false
+	var far := 0.0; var k := 0
+	for x in hold(ws, 2.2):
+		far = maxf(far, (x.recoil as Vector2).distance_to(pts[k])); k += 1
+	check("«Рой» в очереди повторяет «Риф»", k >= 29 and far < 1.3, "%d %.2f" % [k, far])
+	for id: String in ["rif", "roy", "shtrih", "linza"]:     # рывков нет ни стоя, ни на бегу
+		ws = sim(id)
+		var jump := 0.0; var wide := 0.0; var was := 0.0
+		for t in 8:
+			ws.press(Vector2.ZERO)
+			for i in 30:
+				if i == 4: ws.release()
+				for x in ws.step(DT, ctx(5.461)): wide = maxf(wide, (x.spread as Vector2).length())
+				jump = maxf(jump, ws.camera_offset().y - was); was = ws.camera_offset().y
+		check("«%s»: без рывка вверх" % id, jump < 1.3 and (wide < 3.5 or id == "linza"), "%.2f %.2f" % [jump, wide])
 	idle(w, 1.5); w.refill()
 	check("после паузы отдача полностью сходит", w.recoil_offset().length() < 0.01 and w.heat < 0.01)
 	w = sim("rif"); hold(w, 1.0); idle(w, 0.15)
 	check("короткая пауза сохраняет часть отдачи", w.recoil_offset().y > 1.0)
 	w = sim("rif")
 	var acc := [w.spread_degrees(ctx(0.0)), w.spread_degrees(ctx(5.461 * 0.3)), w.spread_degrees(ctx(5.461))]
-	check("до 34% скорости точность как стоя, на бегу около 10°", acc[0] == acc[1] and absf(acc[0] - 0.40) < 0.02 and acc[2] > 9.0, str(acc))
+	check("до 34% скорости точность как стоя, на бегу до 3°", acc[0] == acc[1] and absf(acc[0] - 0.40) < 0.02 and acc[2] > 1.5 and acc[2] < 3.0, str(acc))
 	var a := sim("rif", 77); var b := sim("rif", 77)
 	var sa := hold(a, 2.0); var sb := hold(b, 2.0)
 	var same := sa.size() == sb.size()
