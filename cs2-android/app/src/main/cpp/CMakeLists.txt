@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.22)
+project(source2lab CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+include(shaders.cmake)
+add_library(source2lab SHARED jni_main.cpp renderer.cpp game.cpp probe.cpp crash.cpp)
+find_program(GLSLC glslc HINTS ${ANDROID_NDK}/shader-tools/${ANDROID_HOST_TAG} NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+add_shaders(source2lab ${GLSLC} ${CMAKE_CURRENT_SOURCE_DIR}/shaders)
+target_compile_options(source2lab PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+target_link_options(source2lab PRIVATE -Wl,-z,max-page-size=16384)   # Android 15+: страницы по 16 КБ
+target_link_libraries(source2lab android log vulkan)

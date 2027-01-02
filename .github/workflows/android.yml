@@ -1,0 +1,95 @@
+name: Android APK
+on:
+  push:
+    paths: ['cs2-android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: cs2-android
+env:
+  GRADLE_VERSION: '8.14.3'
+
+jobs:
+  apk:
+    name: APK (arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
+      - name: Android SDK и NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1' >/dev/null
+      - name: Сборка
+        run: gradle --no-daemon :app:assembleRelease :app:lintRelease
+      - name: Проверка APK
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs "$apk"
+          "$bt/zipalign" -c -P 16 -v 4 "$apk" | tail -1
+          "$bt/aapt2" dump badging "$apk" | grep -E "^package|native-code|sdkVersion|targetSdk"
+          unzip -l "$apk" | grep 'lib/arm64-v8a/libsource2lab.so'
+          cp "$apk" "source2lab-0.1.${GITHUB_RUN_NUMBER}-arm64.apk"
+          sha256sum source2lab-*.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: cs2-android/source2lab-*.apk
+          archive: false        # с телефона скачивается сразу .apk, а не .zip
+          if-no-files-found: error
+
+  render-test:
+    name: Рендер и физика
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q glslc mesa-vulkan-drivers vulkan-validationlayers libvulkan-dev ninja-build
+      - run: cmake -S tools/hosttest -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-host
+      - run: ./build-host/hosttest render.ppm
+
+  emulator:
+    name: Запуск в эмуляторе
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
+      - name: Сборка x86_64
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1' >/dev/null
+          gradle --no-daemon -Pabi=x86_64 :app:assembleDebug
+      - name: Доступ к KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          working-directory: cs2-android
+          script: bash tools/smoke.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-logs
+          path: cs2-android/smoke/

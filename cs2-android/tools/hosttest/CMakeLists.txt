@@ -1,0 +1,13 @@
+# Проверка рендера, физики и диагностики на обычном Linux без экрана (программный Vulkan).
+cmake_minimum_required(VERSION 3.22)
+project(hosttest CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/../../app/src/main/cpp)
+include(${SRC}/shaders.cmake)
+find_package(Vulkan REQUIRED)
+find_program(GLSLC glslc REQUIRED)
+add_executable(hosttest main.cpp ${SRC}/renderer.cpp ${SRC}/game.cpp ${SRC}/probe.cpp)
+add_shaders(hosttest ${GLSLC} ${SRC}/shaders)
+target_include_directories(hosttest PRIVATE ${SRC})
+target_compile_options(hosttest PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+target_link_libraries(hosttest Vulkan::Vulkan)
