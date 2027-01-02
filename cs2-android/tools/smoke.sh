@@ -27,7 +27,9 @@ echo "до: $before | шаг: $walked | поворот: $turned"
 echo "$before $walked $turned" | awk '{ exit !($4 - $10 > 1 && $12 - $18 > 0.1) }' || { echo "FAIL: касания не двигают камеру"; rc=1; }
 adb exec-out screencap -p > smoke/2-moved.png
 adb logcat -d -s source2lab | grep -q 'PROBE .*запись, затем исполнение' || { echo "FAIL: диагностика не завершилась"; rc=1; }
-adb shell input keyevent HOME; sleep 2          # свернули: поверхность уничтожена
+adb shell input keyevent HOME                   # свернули: ждём, пока поверхность действительно уничтожат
+for _ in $(seq 30); do adb logcat -d -s source2lab | grep -q RENDER_STOPPED && break; sleep 1; done
+adb logcat -d -s source2lab | grep -q RENDER_STOPPED || { echo "FAIL: рендер не остановился при сворачивании"; rc=1; }
 adb shell am start -W -n $pkg/.MainActivity     # вернулись: рендер поднимается заново
 wait_frames 2 || { echo "FAIL: рендер не восстановился после сворачивания"; rc=1; }
 sleep 2

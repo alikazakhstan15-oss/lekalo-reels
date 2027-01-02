@@ -46,6 +46,7 @@ void renderLoop(ANativeWindow* win) {
     }
     if (!good) { std::lock_guard<std::mutex> l(gStatsMu); gError = r.error(); }
     r.shutdown();
+    LOGI("RENDER_STOPPED");
     ANativeWindow_release(win);
 }
 void stop() { gRun = false; if (gThread.joinable()) gThread.join(); }
