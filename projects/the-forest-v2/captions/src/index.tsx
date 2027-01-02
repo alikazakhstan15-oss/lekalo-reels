@@ -1,0 +1,15 @@
+import React from 'react';
+import {AbsoluteFill,Composition,Easing,Sequence,interpolate,registerRoot,staticFile,useCurrentFrame,useVideoConfig} from 'remotion';
+import {loadFont} from '@remotion/fonts';
+import {W} from './timing.js';
+loadFont({family:'SX',url:staticFile('sx-cyrillic.woff2'),weight:'900',unicodeRange:'U+0400-04FF'});
+loadFont({family:'SX',url:staticFile('sx-latin.woff2'),weight:'900',unicodeRange:'U+0000-00FF, U+2000-206F'});
+// [строка озвучки, [[номер слова, текст на экране], …]]
+const SUB:[number,[number,string][]][]=[[0,[[0,'Да,'],[1,'это'],[2,'The Forest']]],[0,[[4,'И да,'],[6,'он'],[7,'на'],[8,'телефоне']]],[1,[[0,'Это'],[1,'не'],[2,'облако']]],[1,[[3,'и'],[4,'не'],[5,'ремейк']]],[1,[[6,'Та же'],[8,'игра'],[9,'с'],[10,'компа,']]],[1,[[11,'прямо'],[12,'на'],[13,'андроиде']]],[2,[[0,'Тот же'],[2,'лес']]],[2,[[3,'Те же'],[5,'каннибалы']]],[2,[[6,'Только'],[7,'теперь'],[8,'они']]],[2,[[9,'у тебя'],[11,'в'],[12,'кармане']]],[3,[[0,'Играешь'],[1,'пальцами']]],[3,[[2,'или'],[3,'с'],[4,'геймпадом']]],[3,[[5,'У'],[6,'автора'],[7,'порта']]],[3,[[8,'до'],[9,'57'],[11,'кадров']]],[4,[[0,'Нужен'],[1,'андроид']]],[4,[[2,'от'],[3,'десятого,']]],[4,[[4,'лучше'],[5,'на'],[6,'Snapdragon']]],[4,[[7,'И'],[8,'файлы'],[9,'игры']]],[4,[[10,'со'],[11,'своего'],[12,'компа']]],[5,[[0,'Хочешь'],[1,'так'],[2,'же?']]],[5,[[3,'Порт'],[4,'лежит']]],[5,[[5,'в'],[6,'моём'],[7,'телеграме']]],[5,[[8,'Ссылка'],[9,'в'],[10,'профиле!']]],[6,[[0,'Только'],[1,'ночью']]],[6,[[2,'не'],[3,'запускай']]]];
+const at=(l:number,i:number)=>(W as any)[l][i][1] as number;
+const Word:React.FC<{t:number;text:string}>=({t,text})=>{const f=useCurrentFrame(),{fps}=useVideoConfig();const o={extrapolateLeft:'clamp',extrapolateRight:'clamp',easing:Easing.bezier(.23,1,.32,1)} as const;const r=[t*fps,(t+.15)*fps];
+ return <span style={{display:'inline-block',margin:'0 .1em',opacity:interpolate(f,r,[0,1],o),filter:`blur(${interpolate(f,r,[9,0],o)}px)`,scale:interpolate(f,r,[1.12,1],o)}}>{text}</span>};
+const Phrase:React.FC<{w:{t:number;text:string}[];d:number}>=({w,d})=>{const f=useCurrentFrame();return <AbsoluteFill lang="ru" style={{justifyContent:'center',alignItems:'center',fontFamily:'SX',fontWeight:900,fontSize:128,lineHeight:1,letterSpacing:'-.005em',color:'#fff',whiteSpace:'nowrap',textShadow:'0 3px 10px rgba(5,12,6,.85), 0 0 34px rgba(5,12,6,.6)',opacity:interpolate(f,[d-5,d-1],[1,0],{extrapolateLeft:'clamp',extrapolateRight:'clamp'})}}><div>{w.map((x,i)=><Word key={i} {...x}/>)}</div></AbsoluteFill>};
+const Captions=()=>{const {fps}=useVideoConfig();const st=SUB.map(([l,w],i)=>i===0?0:at(l,w[0][0])-.06);return <>{SUB.map(([l,w],i)=>{const a=st[i],last=(W as any)[l].at(-1)[2];const e=i+1<st.length?Math.min(st[i+1],SUB[i+1][0]!==l?last+.25:99):24.1;const from=Math.round(a*fps),d=Math.round(e*fps)-from;
+ return <Sequence key={i} from={from} durationInFrames={d}><Phrase d={d} w={w.map(([k,text])=>({t:i===0&&k===0?-.2:at(l,k)-.06-from/fps,text}))}/></Sequence>})}</>};
+registerRoot(()=><Composition id="Captions" component={Captions} width={1080} height={200} fps={60} durationInFrames={1584}/>);

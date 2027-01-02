@@ -1,0 +1,9 @@
+audio/mix.wav
+audio/r*.txt
+*.mp4
+node_modules
+mix.wav
+*.webm
+film/assets/*.jpg
+.hyperframes
+*.mov
