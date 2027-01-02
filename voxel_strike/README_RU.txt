@@ -1,4 +1,4 @@
-VOXEL STRIKE 0.2.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
+VOXEL STRIKE 0.3.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
 
 БЫСТРЫЙ ПУТЬ: установи VOXEL_STRIKE-debug.apk. Нужен 64-битный телефон (arm64), Android 7.0 или новее.
 Android попросит разрешить установку из этого источника. Если старая версия не даёт обновиться
@@ -15,7 +15,7 @@ Android попросит разрешить установку из этого �
    «Export PCK/ZIP» делает только набор ресурсов, это не APK.
 
 ГДЕ ЧТО МЕНЯТЬ
-data/weapons/*.tres        параметры и кривые отдачи оружия
+data/weapons/*.tres        параметры, зерно отдачи и разброс оружия
 scripts/core/match_rules.gd  время, награды, число побед
 scripts/world/breakwater.gd  карта; после правки запусти сцену tests/bake.tscn
 tests/run_tests.tscn       автотесты логики

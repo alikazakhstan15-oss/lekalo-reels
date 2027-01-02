@@ -4,7 +4,7 @@ const SLEEVE := Color("33444f")
 const SLEEVE_D := Color("25323a")
 const GLOVE := Color("66757b")
 const GLOVE_L := Color("9fb0b6")
-const BASE := Vector3(0.19, -0.18, -0.57)
+const BASE := Vector3(0.235, -0.235, -0.57)
 var id := ""
 var _sway := Node3D.new()
 var _kick := Node3D.new()
@@ -30,6 +30,7 @@ var _bob := 0.0
 var _land := 0.0
 var _lag := Vector2.ZERO
 var _wall := 0.0
+var recoil := Vector2.ZERO           ## остаток отдачи сверх поворота камеры, градусы
 var _data: WeaponData
 static var _libs: Dictionary = {}
 
@@ -161,7 +162,7 @@ func update(dt: float, speed: float, airborne: bool, wall_dist: float, scope: fl
 	if _data == null: return
 	_time += dt
 	visible = scope < 0.6
-	var s := Settings.num("vm_scale") * 0.8
+	var s := 0.54
 	scale = Vector3(-s if Settings.idx("hand") == 1 else s, s, s)
 	var bob := Settings.flag("bob") and not Settings.flag("less_motion")
 	# отдача рук: быстрый уход, мягкий возврат, импульсы складываются с ограничением
@@ -188,8 +189,10 @@ func update(dt: float, speed: float, airborne: bool, wall_dist: float, scope: fl
 	_wall = lerpf(_wall, clampf((0.95 - wall_dist) / 0.6, 0.0, 1.0), 1.0 - exp(-dt * 14.0))
 	var land := sin(_land * PI) * 0.035
 	_sway.position = BASE + Vector3(sin(_walk) * 0.009 * _bob - _lag.x * 0.004, br * 0.0022 - absf(cos(_walk)) * 0.008 * _bob - land + _lag.y * 0.003 + (0.012 if airborne else 0.0), 0.016 * _bob + _wall * 0.17)
+	# сдвиги как viewmodel_offset: x вправо, y вперёд, z вверх; больший угол обзора отодвигает модель
+	_sway.position += Vector3(Settings.num("vm_x") - 1.0, Settings.num("vm_z") + 1.0, 1.0 - Settings.num("vm_y")) * 0.0254 + Vector3(0, -0.02, -0.075) * (Settings.num("vm_fov") - 60.0) / 8.0
 	_sway.position = _sway.position.lerp(Vector3(0.0, BASE.y + 0.05, BASE.z + 0.05), scope)
-	_sway.rotation_degrees = Vector3(br * 0.25 + _lag.y * 0.9 + _wall * 24.0 - land * 60.0, 1.6 - _lag.x * 1.1, -_lag.x * 1.2 + sin(_walk) * 0.7 * _bob)
+	_sway.rotation_degrees = Vector3(recoil.y * 0.55 + br * 0.25 + _lag.y * 0.9 + _wall * 24.0 - land * 60.0, 1.6 - _lag.x * 1.1 - recoil.x * 0.55, -_lag.x * 1.2 + sin(_walk) * 0.7 * _bob)
 
 static func _make_library(d: WeaponData, pt: Dictionary) -> AnimationLibrary:
 	var lib := AnimationLibrary.new()

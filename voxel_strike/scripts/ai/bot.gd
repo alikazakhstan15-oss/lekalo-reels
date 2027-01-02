@@ -214,6 +214,9 @@ func _move(dt: float) -> void:
 		dir = (dir * 0.4 + dir.cross(Vector3.UP) * _strafe).normalized()
 	var l := Basis(Vector3.UP, -f.cmd_yaw) * dir
 	f.cmd_move = Vector2(l.x, -l.z).limit_length(1.0)
+	if dir.length() < 0.05 and fighting and f.h_speed() > f.top_speed() * 0.3:     # контрстрейф перед выстрелом
+		var b := Basis(Vector3.UP, -f.cmd_yaw) * -f.velocity
+		f.cmd_move = Vector2(b.x, -b.z).normalized()
 
 func _trigger(on: bool) -> void:
 	if on == _pressed: return
@@ -246,22 +249,21 @@ func _shoot() -> void:
 	var ok := off < maxf(2.2, rad_to_deg(atan(0.55 / d))) + float(skill.err)
 	if w.data.automatic:
 		if _pressed:
-			if w.heat >= _burst or not ok:
+			if w.burst >= _burst or not ok:
 				_trigger(false)
 				_burst = 0
 				_next_shot = _t + (0.12 if d < 7.0 else rng.randf_range(0.3, 0.5))
-		elif ok and _t >= _next_shot and (f.h_speed() < 1.0 or d < 7.0):
+		elif ok and _t >= _next_shot and (f.h_speed() < f.top_speed() * 0.34 or d < 5.0):
 			_burst = rng.randi_range(8, 14) if d < 9.0 else (rng.randi_range(4, 7) if d < 18.0 else rng.randi_range(2, 4))
-			_burst += int(w.heat)
 			_trigger(true)
 	else:
 		if _pressed: _trigger(false)
-		elif ok and _t >= _next_shot and (f.h_speed() < 1.0 or d < 6.0) and (w.data.scope_fov <= 0.0 or f.scope_t >= 1.0 or d < 6.0):
+		elif ok and _t >= _next_shot and (f.h_speed() < f.top_speed() * 0.34 or d < 5.0) and (w.data.scope_fov <= 0.0 or f.scope_t >= 1.0 or d < 6.0):
 			_trigger(true)
 			_next_shot = _t + w.data.interval + rng.randf_range(0.03, 0.16)
 
 func buy(l: Loadout) -> void:
-	if l.money >= 2700 and index % 5 == 4 and l.primary == "": l.buy("linza")
+	if l.money >= 4000 and index % 5 == 4 and l.primary == "": l.buy("linza")
 	elif l.money >= 2100 and l.primary != "rif" and l.primary != "linza": l.buy("rif")
 	elif l.money >= 1350 and l.primary == "" and (l.money < 1900 or rng.randf() < 0.5): l.buy("roy")
 	if l.money >= 900 and index % 3 == 1: l.buy("screen")

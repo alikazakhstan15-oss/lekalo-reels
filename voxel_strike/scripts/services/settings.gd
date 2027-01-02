@@ -2,23 +2,35 @@ extends Node
 ## Настройки и локальный профиль. ConfigFile с версией и проверкой диапазонов.
 signal changed(key: String)
 const PATH := "user://settings.cfg"
-const VERSION := 1
+const VERSION := 2                 ## 2 — шкалы как в CS: старые числа не переносятся
 ## ключ: [значение, мин, макс, шаг] для чисел, [значение] для флагов, [значение, варианты] для списков
 const DEF := {
-	"sens": [240.0, 60.0, 720.0, 5.0], "sens_v": [0.8, 0.3, 1.5, 0.05], "sens_scope": [0.5, 0.1, 1.5, 0.05],
-	"invert_y": [false], "invert_x": [false], "accel": [0.0, 0.0, 1.0, 0.05],
+	# управление
+	"sens": [2.5, 0.1, 8.0, 0.05], "sens_scope": [1.0, 0.01, 3.0, 0.01], "sens_v": [1.0, 0.0, 2.0, 0.05], "invert_y": [false],
+	"crouch_toggle": [1, ["Удержание", "Переключение"]], "walk_toggle": [1, ["Удержание", "Переключение"]], "auto_reload": [true],
 	"layout": [0, ["Два пальца", "Три пальца", "Четыре пальца", "Левша"]],
-	"joy_type": [0, ["Плавающий", "Закреплённый"]], "joy_dead": [0.12, 0.02, 0.4, 0.01],
-	"crouch_toggle": [true], "walk_toggle": [true], "scope_toggle": [true], "auto_reload": [true],
+	"joy_type": [0, ["Плавающий", "Закреплённый"]], "joy_dead": [0.16, 0.02, 0.4, 0.01], "vibration": [true],
 	"gyro": [0, ["Выкл.", "Всегда", "Только с оптикой"]], "gyro_x": [1.0, -3.0, 3.0, 0.1], "gyro_y": [1.0, -3.0, 3.0, 0.1],
 	"gyro_bias_x": [0.0, -1.0, 1.0, 0.0001], "gyro_bias_y": [0.0, -1.0, 1.0, 0.0001], "gyro_bias_z": [0.0, -1.0, 1.0, 0.0001],
-	"fov": [68.0, 55.0, 90.0, 1.0], "hand": [0, ["Правая", "Левая"]], "vm_scale": [1.0, 0.7, 1.2, 0.05],
-	"minimap": [true], "text_scale": [1.0, 0.85, 1.3, 0.05], "bob": [true], "less_flash": [false], "less_motion": [false],
-	"team_color": [0, ["Синий и охра", "Бирюза и янтарь", "Белый и красный"]], "hitmarker": [true],
-	"quality": [1, ["Экономный", "Баланс", "Высокий"]], "res_scale": [0.85, 0.5, 1.0, 0.05], "auto_quality": [true],
-	"fps": [0, ["60", "30", "90", "120"]], "show_fps": [false],
-	"vol_master": [0.9, 0.0, 1.0, 0.05], "vol_sfx": [1.0, 0.0, 1.0, 0.05], "vol_ambient": [0.5, 0.0, 1.0, 0.05], "vol_ui": [0.6, 0.0, 1.0, 0.05],
-	"vibration": [true], "lang": [0, ["Русский", "English"]], "difficulty": [1, ["Спокойно", "Ровно", "Остро"]]}
+	# игра
+	"lang": [0, ["Русский", "English"]], "difficulty": [1, ["Спокойно", "Ровно", "Остро"]],
+	"hud_scale": [1.0, 0.9, 1.1, 0.01], "hud_color": [0, ["Цвет команды", "Белый", "Ярко-белый", "Голубой", "Синий", "Фиолетовый", "Красный", "Оранжевый", "Жёлтый", "Зелёный", "Аквамарин", "Розовый"]],
+	"text_scale": [1.0, 0.85, 1.3, 0.05], "hitmarker": [false], "less_flash": [false], "less_motion": [false],
+	"team_color": [0, ["Синий и охра", "Бирюза и янтарь", "Белый и красный"]], "teamid": [0, ["Метка, имя и здоровье", "Метка и имя", "Метка", "Выкл."]],
+	"vm_preset": [0, ["Рабочий стол", "Классика", "Своё"]], "vm_fov": [60.0, 60.0, 68.0, 1.0], "vm_x": [1.0, -2.0, 2.5, 0.1], "vm_y": [1.0, -2.0, 2.0, 0.1], "vm_z": [-1.0, -2.0, 2.0, 0.1],
+	"hand": [0, ["Правая", "Левая"]], "tracers": [true], "inventory": [false], "bob": [true],
+	"minimap": [true], "radar_center": [true], "radar_rotate": [true], "radar_alpha": [0.63, 0.0, 1.0, 0.01], "radar_size": [1.0, 0.8, 1.3, 0.05], "radar_zoom": [0.7, 0.25, 1.0, 0.05], "radar_square": [false],
+	"rezoom": [true], "scope_inacc": [true], "scope_width": [1.0, 1.0, 6.0, 1.0],
+	"show_fps": [0, ["Никогда", "При плохих условиях", "Всегда"]], "fps_poor": [25.0, 1.0, 100.0, 1.0],
+	# видео
+	"brightness": [2.2, 1.0, 4.0, 0.05], "boost": [true], "preset": [1, ["Низкое", "Среднее", "Высокое", "Очень высокое", "Своё"]],
+	"res_scale": [0.85, 0.5, 1.0, 0.05], "shadows": [1, ["Выкл.", "Низкое", "Среднее", "Высокое"]], "msaa": [0, ["Нет", "2X MSAA", "4X MSAA", "8X MSAA"]], "particles": [1, ["Низкое", "Среднее", "Высокое"]],
+	"fps": [1, ["30", "60", "90", "120", "Без предела"]], "vsync": [false], "auto_quality": [true],
+	# звук
+	"vol_master": [0.9, 0.0, 1.0, 0.01], "vol_sfx": [1.0, 0.0, 1.0, 0.01], "vol_ambient": [0.5, 0.0, 1.0, 0.01], "vol_ui": [0.6, 0.0, 1.0, 0.01],
+	"vol_start": [1.0, 0.0, 1.0, 0.01], "vol_end": [1.0, 0.0, 1.0, 0.01], "vol_uplink": [1.0, 0.0, 1.0, 0.01], "vol_ten": [1.0, 0.0, 1.0, 0.01]}
+const PRESETS := [{"res_scale": 0.7, "shadows": 0, "msaa": 0, "particles": 0}, {"res_scale": 0.85, "shadows": 1, "msaa": 0, "particles": 1}, {"res_scale": 1.0, "shadows": 2, "msaa": 1, "particles": 2}, {"res_scale": 1.0, "shadows": 3, "msaa": 2, "particles": 2}]
+const VM_PRESETS := [{"vm_fov": 60.0, "vm_x": 1.0, "vm_y": 1.0, "vm_z": -1.0}, {"vm_fov": 68.0, "vm_x": 2.5, "vm_y": 0.0, "vm_z": -1.5}]
 var v: Dictionary = {}
 var crosshairs: Array[Dictionary] = []
 var crosshair_id := 0
@@ -41,7 +53,31 @@ func put(k: String, value: Variant) -> void:
 	v[k] = _safe(k, value)
 	_apply(k)
 	changed.emit(k)
+	_group(k, "preset", PRESETS)
+	_group(k, "vm_preset", VM_PRESETS)
 	_timer = 0.8
+
+## Готовый набор меняет связанные строки, ручная правка строки переключает набор на «Своё».
+func _group(k: String, head: String, sets: Array) -> void:
+	if k == head and idx(head) < sets.size():
+		for x: String in sets[idx(head)]:
+			v[x] = sets[idx(head)][x]
+			_apply(x)
+			changed.emit(x)
+	elif (sets[0] as Dictionary).has(k):
+		v[head] = sets.size()
+		for i in sets.size(): if sets[i].keys().all(func(x: String) -> bool: return is_equal_approx(float(sets[i][x]), float(v[x]))): v[head] = i
+		changed.emit(head)
+
+## Сброс перечисленных строк к исходным значениям.
+func reset_keys(keys: Array) -> void:
+	for k: String in keys:
+		v[k] = DEF[k][0]
+		_apply(k)
+		changed.emit(k)
+	_timer = 0.8
+
+func db(k: String) -> float: return linear_to_db(maxf(num(k), 0.0001))
 
 func _process(dt: float) -> void:
 	if _timer > 0.0:
@@ -98,6 +134,11 @@ func load_file() -> void:
 	crosshairs.assign(CrosshairData.presets())
 	var c := ConfigFile.new()
 	if c.load(PATH) != OK: return
+	var m: Variant = c.get_value("profile", "matches", [])
+	if m is Array: matches = m
+	if int(c.get_value("meta", "version", 1)) < VERSION:
+		v["lang"] = _safe("lang", c.get_value("settings", "lang", 0))
+		return
 	for k: String in DEF: v[k] = _safe(k, c.get_value("settings", k, DEF[k][0]))
 	var l: Variant = c.get_value("crosshair", "profiles", [])
 	var got: Array[Dictionary] = []
@@ -109,8 +150,6 @@ func load_file() -> void:
 	crosshair_id = clampi(int(c.get_value("crosshair", "active", 0)), 0, crosshairs.size() - 1)
 	var h: Variant = c.get_value("hud", "layouts", {})
 	if h is Dictionary: layouts = h
-	var m: Variant = c.get_value("profile", "matches", [])
-	if m is Array: matches = m
 
 func add_match(m: Dictionary) -> void:
 	matches.push_front(m)
@@ -118,11 +157,12 @@ func add_match(m: Dictionary) -> void:
 	save()
 
 func apply_all() -> void:
-	for k: String in ["fps", "lang", "vol_master", "res_scale", "quality"]: _apply(k)
+	for k: String in ["fps", "vsync", "lang", "vol_master", "res_scale", "msaa", "shadows", "brightness"]: _apply(k)
 
 func _apply(k: String) -> void:
 	match k:
-		"fps": Engine.max_fps = [60, 30, 90, 120][idx("fps")]
+		"fps": Engine.max_fps = [30, 60, 90, 120, 0][idx("fps")]
+		"vsync": if DisplayServer.get_name() != "headless": DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if flag("vsync") else DisplayServer.VSYNC_DISABLED)
 		"lang": TranslationServer.set_locale("ru" if idx("lang") == 0 else "en")
 		"vol_master", "vol_sfx", "vol_ambient", "vol_ui":
 			for p: Array in [["vol_master", "Master"], ["vol_sfx", "SFX"], ["vol_ambient", "Ambient"], ["vol_ui", "UI"]]:
@@ -131,15 +171,19 @@ func _apply(k: String) -> void:
 					AudioServer.set_bus_volume_db(b, linear_to_db(maxf(num(p[0]), 0.0001)))
 					AudioServer.set_bus_mute(b, num(p[0]) < 0.01)
 		"res_scale": get_viewport().scaling_3d_scale = num("res_scale")
-		"quality":
-			var q := idx("quality")
-			get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X][q]
-			for s: DirectionalLight3D in get_tree().get_nodes_in_group("sun"): apply_sun(s)
+		"msaa": get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][idx("msaa")]
+		"shadows": for s: DirectionalLight3D in get_tree().get_nodes_in_group("sun"): apply_sun(s)
+		"brightness": for e: WorldEnvironment in get_tree().get_nodes_in_group("env"): apply_env(e)
+
+func apply_env(e: WorldEnvironment) -> void:
+	var b := num("brightness") / 2.2
+	e.environment.adjustment_enabled = not is_equal_approx(b, 1.0)
+	e.environment.adjustment_brightness = pow(b, 0.6)
 
 func apply_sun(s: DirectionalLight3D) -> void:
-	var q := idx("quality")
+	var q := idx("shadows")
 	s.shadow_enabled = q > 0
-	s.directional_shadow_max_distance = [20.0, 36.0, 52.0][q]
+	s.directional_shadow_max_distance = [20.0, 30.0, 42.0, 56.0][q]
 
 func vibrate(ms: int) -> void:
 	if flag("vibration"): Input.vibrate_handheld(ms, 0.35)

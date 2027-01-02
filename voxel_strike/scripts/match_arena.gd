@@ -74,6 +74,11 @@ func _build_ui() -> void:
 	_minimap = Minimap.new()
 	_minimap.arena = self
 	root.add_child(_minimap)
+	root.move_child(_minimap, 0)
+	var tags := TeamTags.new()
+	tags.arena = self
+	root.add_child(Ui.full(tags))
+	root.move_child(tags, 0)
 	var s := Ui.safe(root)
 	var h := Ui.hbox(6)
 	root.add_child(h)
@@ -182,19 +187,19 @@ func _on_phase(p: int) -> void:
 		MatchRules.Phase.ACTIVE:
 			for f in fighters: f.frozen = false
 			if _buy: _buy.close()
-			if not spectator_only: Sfx.play("beep", -6.0)
+			if not spectator_only: Sfx.play("beep", -6.0 + Settings.db("vol_start"))
 		MatchRules.Phase.UPLINK:
 			_beep = 0.0
 			if not spectator_only:
 				hud.show_banner("Передача запущена", "Терминал А" if module_term == "A" else "Терминал Б", 2.4)
-				Sfx.play("planted", -4.0)
+				Sfx.play("planted", -4.0 + Settings.db("vol_uplink"))
 
 func _on_round_end(team: int, reason: String) -> void:
 	use_t.clear()
 	for f in fighters: loadouts[f].earn(rules.award(f.team))
 	if spectator_only: return
 	hud.show_banner("Ничья" if team < 0 else ("Раунд за нами" if team == player.team else "Раунд за соперником"), reason, 4.2)
-	Sfx.play("win" if team == player.team else "lose", -6.0)
+	Sfx.play("win" if team == player.team else "lose", -6.0 + Settings.db("vol_end"))
 
 func _on_match_end(team: int) -> void:
 	for f in fighters:
@@ -227,7 +232,7 @@ func _on_died(info: Dictionary) -> void:
 	var v: Fighter = info.victim
 	stats[v].deaths += 1
 	if info.from: stats[info.from].kills += 1
-	if info.from: hud.add_feed(info.from.display_name, info.from.team, WeaponData.get_by_id(info.weapon).title, v.display_name, v.team, info.zone == "head")
+	if info.from: hud.add_feed(info.from.display_name, info.from.team, info.weapon, v.display_name, v.team, info.zone == "head")
 	if v == carrier: _drop_module()
 	use_t.erase(v)
 	if v == player or v == rig.spectate: _next_spectate()
@@ -293,7 +298,9 @@ func _physics_process(dt: float) -> void:
 		for f in fighters:
 			if f.alive and Vector2(f.global_position.x - Breakwater.BEACON.x, f.global_position.z - Breakwater.BEACON.z).length() < Breakwater.BEACON_R: inside[f.team] = true
 		_holder = -1 if inside[0] == inside[1] else (0 if inside[0] else 1)
+	var was := rules.timer
 	rules.step(dt, alive_counts(), _holder)
+	if not spectator_only and rules.phase == MatchRules.Phase.ACTIVE and was > 10.0 and rules.timer <= 10.0: Sfx.play("beep", -4.0 + Settings.db("vol_ten"), 0.8)
 	for s in screens.duplicate():
 		s.t += dt
 		(s.mat as ShaderMaterial).set_shader_parameter("t", s.t)
@@ -304,7 +311,7 @@ func _physics_process(dt: float) -> void:
 		_beep -= dt
 		if _beep <= 0.0:
 			_beep = clampf(rules.timer / 24.0, 0.16, 1.0)
-			Sfx.play_at("beep", Breakwater.TERMINALS[module_term] + Vector3.UP, 2.0, 1.0, 45.0)
+			Sfx.play_at("beep", Breakwater.TERMINALS[module_term] + Vector3.UP, 2.0 + Settings.db("vol_uplink"), 1.0, 45.0)
 
 # ---------- «Ширма» ----------
 func nearest_pad(f: Fighter) -> int:

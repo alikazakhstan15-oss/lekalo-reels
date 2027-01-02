@@ -8,20 +8,23 @@ signal died(info: Dictionary)
 signal stepped(loud: bool)
 signal landed(speed: float)
 
-const RUN := 5.2
-const WALK := 2.5
-const CROUCH := 1.7
-const ACCEL := RUN / 0.16
-const BRAKE := RUN / 0.11
-const AIR_ACCEL := 7.0
-const GRAVITY := 20.0
-const JUMP := 6.7
+const U := 0.0254                  ## один юнит в метрах
+const RUN := 250.0 * U
+const WALK_K := 0.52
+const CROUCH_K := 0.34
+const ACCEL := 5.5
+const FRICTION := 5.2
+const STOP_SPEED := 80.0 * U       ## ниже этой скорости трение постоянное
+const AIR_ACCEL := 12.0
+const AIR_WISH := 30.0 * U
+const GRAVITY := 800.0 * U
+const JUMP := 301.99 * U
 const STEP_UP := 0.55
 const H_STAND := 1.8
 const H_CROUCH := 1.25
 const EYE_STAND := 1.62
 const EYE_CROUCH := 1.08
-const SCOPE_TIME := 0.18
+const SCOPE_TIME := 0.05
 const ZONES := {"legs": [0.0, 0.78, Vector3(0.5, 0, 0.38)], "torso": [0.78, 1.43, Vector3(0.62, 0, 0.4)], "head": [1.43, 1.86, Vector3(0.42, 0, 0.42)]}
 const ZONES_CROUCH := {"legs": [0.0, 0.42], "torso": [0.42, 0.95], "head": [0.95, 1.36]}
 
@@ -40,6 +43,8 @@ var cmd_walk := false
 var cmd_crouch := false
 var cmd_jump := false
 var cmd_scope := false
+var cmd_zoom2 := false             ## вторая ступень оптики
+var auto_rezoom := true
 var cmd_events: Array[Dictionary] = []   ## упорядоченные press/release/reload/switch/inspect
 # состояние
 var crouch_t := 0.0
@@ -130,6 +135,8 @@ func spawn(pos: Vector3, yaw: float) -> void:
 	step_smooth = 0.0
 	_air = false
 	clear_input()
+	cmd_zoom2 = false
+	for w in weapons: if w: w.reset_recoil()
 	_set_solid(true)
 	_apply_height()
 	reset_physics_interpolation()
@@ -142,7 +149,8 @@ func clear_input() -> void:
 	cmd_scope = false
 	cmd_events.clear()
 	for w in weapons:
-		if w: w.clear_trigger()
+		if w:
+			w.clear_trigger()
 
 func eye_height() -> float:
 	return lerpf(EYE_STAND, EYE_CROUCH, crouch_t)
@@ -160,11 +168,15 @@ func is_airborne() -> bool:
 	return _air
 
 func context() -> Dictionary:
-	return {"aim": aim(), "speed": h_speed(), "airborne": _air, "crouched": crouch_t > 0.8, "scoped": scope_t >= 1.0}
+	return {"aim": aim(), "speed": h_speed(), "airborne": _air, "crouch": crouch_t, "scoped": scope_t >= 1.0, "walk": cmd_walk, "vy": velocity.y, "top": top_speed()}
+
+## Предельная скорость бега с текущим оружием, м/с.
+func top_speed() -> float:
+	var w := weapon()
+	return (w.data.max_speed[1 if scope_t > 0.5 else 0] if w else 250.0) * U
 
 func current_spread() -> float:
-	var c := context()
-	return weapon().spread_radius(c.speed, c.airborne, c.crouched, c.scoped)
+	return weapon().spread_degrees(context())
 
 func _physics_process(dt: float) -> void:
 	prev_pos = global_position
@@ -198,6 +210,9 @@ func _flush(w: WeaponSim) -> void:
 func _update_scope(dt: float) -> void:
 	var w := weapon()
 	var want := cmd_scope and w.data.scope_fov > 0.0 and w.can_fire()
+	if w.data.unzoom_after_shot and w.clock < w.next_time - 0.05:      # передёргивание затвора
+		want = false
+		if not auto_rezoom: cmd_scope = false
 	scope_t = move_toward(scope_t, 1.0 if want else 0.0, dt / SCOPE_TIME)
 
 func _move(dt: float) -> void:
@@ -209,21 +224,24 @@ func _move(dt: float) -> void:
 		crouch_t = ct
 		_apply_height()
 	var mv := Vector2.ZERO if frozen else cmd_move.limit_length(1.0)
-	var top := CROUCH if crouch_t > 0.5 else (WALK if cmd_walk else RUN)
-	if scope_t > 0.5: top = minf(top, WALK)
+	var top := top_speed() * (CROUCH_K if crouch_t > 0.5 else (WALK_K if cmd_walk else 1.0))
 	var dir := Vector3(mv.x, 0, -mv.y).rotated(Vector3.UP, cmd_yaw)
 	var hv := Vector3(velocity.x, 0, velocity.z)
-	var goal := dir * top
+	var wish := dir.length() * top
+	if wish > 0.01: dir = dir.normalized()
 	if _air:
-		var cap := maxf(hv.length(), 1.5)
-		if mv.length() > 0.05: hv = (hv + dir * AIR_ACCEL * dt).limit_length(minf(cap, RUN))
-	else:
-		hv = hv.move_toward(goal, (BRAKE if mv.length() < 0.05 or hv.dot(goal) < 0.0 or hv.length() > top else ACCEL) * dt)
+		var add := minf(wish, AIR_WISH) - hv.dot(dir)
+		if wish > 0.01 and add > 0.0: hv += dir * minf(add, AIR_ACCEL * wish * dt)
+	else:       # сначала трение, затем разгон: стрейф в обратную сторону останавливает быстрее
+		var v := hv.length()
+		if v > 0.0: hv *= maxf(0.0, v - maxf(v, STOP_SPEED) * FRICTION * dt) / v
+		var add := wish - hv.dot(dir)
+		if wish > 0.01 and add > 0.0: hv += dir * minf(add, ACCEL * top * dt)
 	velocity.x = hv.x
 	velocity.z = hv.z
 	if is_on_floor():
 		if velocity.y < 0.0: velocity.y = 0.0
-		if cmd_jump and not frozen and crouch_t < 0.5: velocity.y = JUMP
+		if cmd_jump and not frozen: velocity.y = JUMP
 	velocity.y -= GRAVITY * dt
 	cmd_jump = false
 	if velocity.y <= 0.0 and is_on_floor() and hv.length() > 0.05: _step_up(hv * dt)
@@ -233,15 +251,13 @@ func _move(dt: float) -> void:
 	_air = not is_on_floor()
 	if was_air and not _air:
 		if _fall_speed > 3.0: landed.emit(_fall_speed)
-		var k := 0.8 if _fall_speed > 5.0 else 1.0   # серия прыжков не разгоняет
-		velocity.x *= k
-		velocity.z *= k
+		if weapon(): weapon().land(_fall_speed)
 	step_smooth = move_toward(step_smooth, 0.0, dt * maxf(3.5, absf(step_smooth) * 12.0))
 	if not _air:
 		_step_dist += Vector2(global_position.x - prev_pos.x, global_position.z - prev_pos.z).length()
 		if _step_dist > 2.1:
 			_step_dist = 0.0
-			stepped.emit(h_speed() > WALK + 0.4)
+			stepped.emit(h_speed() > top_speed() * 0.6)
 
 func _step_up(motion: Vector3) -> void:
 	var probe := motion.normalized() * maxf(motion.length(), 0.08)
@@ -288,7 +304,8 @@ func _resolve(shot: Dictionary) -> void:
 		var mult := d.head_mult if zone == "head" else (d.leg_mult if zone == "legs" else 1.0)
 		hit["victim"] = v
 		hit["zone"] = zone
-		hit["damage"] = v.take_damage(int(round(d.damage * mult)), self, d.id, zone)
+		var fall := pow(d.range_mod, from.distance_to(hit.pos) / (500.0 * U))
+		hit["damage"] = v.take_damage(maxi(1, int(d.damage * mult * fall)), self, d.id, zone)
 		hit["killed"] = not v.alive
 	fired.emit(shot, hit)
 

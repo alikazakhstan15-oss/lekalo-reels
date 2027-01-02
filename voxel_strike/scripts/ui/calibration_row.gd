@@ -15,7 +15,7 @@ func _ready() -> void:
 		if e is InputEventMouseButton:
 			if e.pressed: _total = 0.0
 			elif absf(_total) > 0.08:
-				Settings.put("sens", snappedf(180.0 / absf(_total), 5.0))
-				_label.text = tr("Новая чувствительность: %d°") % roundi(Settings.num("sens"))
+				Settings.put("sens", snappedf(180.0 / absf(_total) / PlayerRig.TURN, 0.05))
+				_label.text = tr("Новая чувствительность: %.2f") % Settings.num("sens")
 				Sfx.ui("ui_ok")
 		elif e is InputEventMouseMotion and e.button_mask: _total += e.screen_relative.x / maxf(1.0, get_window().size.x))

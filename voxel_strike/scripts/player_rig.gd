@@ -1,5 +1,7 @@
 class_name PlayerRig extends Node3D
 ## Камера, руки и перевод ввода в команды персонажа.
+const FOV := 73.74                 ## вертикальный угол: 90° по горизонтали для 4:3
+const TURN := 96.0                 ## градусов за ширину экрана при чувствительности 1
 signal use_changed(on: bool)
 signal screen_pressed
 var fighter: Fighter
@@ -9,6 +11,7 @@ var controls: TouchControls
 var crouch_on := false
 var walk_on := false
 var scope_on := false
+var zoom2 := false
 var use_held := false
 var spectate: Fighter              ## за кем наблюдаем после выбывания
 var active := true
@@ -31,6 +34,8 @@ func bind(f: Fighter) -> void:
 	f.weapon_changed.connect(_on_weapon)
 	f.weapon_event.connect(_on_event)
 	f.landed.connect(func(s: float) -> void: view.land(s))
+	f.fired.connect(func(_s: Dictionary, _h: Dictionary) -> void:
+		if f.weapon().data.unzoom_after_shot and not Settings.flag("rezoom"): scope_on = false)
 	_on_weapon()
 
 func _on_weapon() -> void:
@@ -54,15 +59,13 @@ func _event(e: Dictionary) -> void:
 ## Смещение пальца в физических пикселях экрана.
 func look(rel: Vector2) -> void:
 	if fighter == null or not active: return
-	var deg := rel / maxf(1.0, get_window().size.x) * Settings.num("sens")
-	var acc := Settings.num("accel")
-	if acc > 0.0: deg *= 1.0 + acc * clampf(deg.length() / 6.0, 0.0, 1.0)
-	turn(Vector2(deg.x * (-1.0 if Settings.flag("invert_x") else 1.0), deg.y * Settings.num("sens_v") * (-1.0 if Settings.flag("invert_y") else 1.0)))
+	var deg := rel / maxf(1.0, get_window().size.x) * Settings.num("sens") * TURN
+	turn(Vector2(deg.x, deg.y * Settings.num("sens_v") * (-1.0 if Settings.flag("invert_y") else 1.0)))
 
 func turn(deg: Vector2) -> void:
-	deg *= lerpf(1.0, Settings.num("sens_scope"), fighter.scope_t)
+	if fighter.scope_t > 0.5: deg *= (10.0 if zoom2 else 40.0) / 90.0 * Settings.num("sens_scope")
 	fighter.cmd_yaw = wrapf(fighter.cmd_yaw - deg_to_rad(deg.x), -PI, PI)
-	fighter.cmd_pitch = clampf(fighter.cmd_pitch - deg_to_rad(deg.y), deg_to_rad(-87), deg_to_rad(87))
+	fighter.cmd_pitch = clampf(fighter.cmd_pitch - deg_to_rad(deg.y), deg_to_rad(-89), deg_to_rad(89))
 	view.look(deg)
 
 func move_input(v: Vector2) -> void:
@@ -76,12 +79,16 @@ func action(id: String, on: bool) -> void:
 				if _fire_src.is_empty(): _event({"type": "press", "aim": fighter.aim()})
 				_fire_src[id] = true
 			elif _fire_src.erase(id) and _fire_src.is_empty(): _event({"type": "release"})
-		"jump": if on:
-			if crouch_on: crouch_on = false
-			else: fighter.cmd_jump = true
+		"jump": if on: fighter.cmd_jump = true
 		"crouch": crouch_on = not crouch_on if Settings.flag("crouch_toggle") and on else (crouch_on if Settings.flag("crouch_toggle") else on)
 		"walk": walk_on = not walk_on if Settings.flag("walk_toggle") and on else (walk_on if Settings.flag("walk_toggle") else on)
-		"scope": scope_on = not scope_on if Settings.flag("scope_toggle") and on else (scope_on if Settings.flag("scope_toggle") else on)
+		"scope": if on and fighter.weapon().data.scope_fov > 0.0:      # выкл. → первая ступень → вторая → выкл.
+			if not scope_on:
+				scope_on = true
+				zoom2 = false
+			elif not zoom2: zoom2 = true
+			else: scope_on = false
+			Sfx.play("dry", -14.0, 1.5)
 		"reload": if on: _event({"type": "reload"})
 		"inspect": if on: _event({"type": "inspect"})
 		"swap": if on and fighter.weapons[1 - fighter.slot]: _event({"type": "switch", "slot": 1 - fighter.slot})
@@ -155,15 +162,19 @@ func _process(dt: float) -> void:
 		_gyro(dt)
 		var f := Engine.get_physics_interpolation_fraction()
 		camera.global_position = fighter.prev_pos.lerp(fighter.global_position, f) + Vector3.UP * (fighter.eye_height() + fighter.step_smooth)
-		camera.rotation = Vector3(fighter.cmd_pitch, fighter.cmd_yaw, 0)
-		var z := fighter.weapon().data.scope_fov
-		camera.fov = lerpf(Settings.num("fov"), z if z > 0.0 else Settings.num("fov"), smoothstep(0.0, 1.0, fighter.scope_t))
+		var w := fighter.weapon()
+		var rc := w.camera_offset(f)
+		if Settings.flag("less_motion"): rc -= w.view_punch
+		camera.rotation = Vector3(fighter.cmd_pitch + deg_to_rad(rc.y), fighter.cmd_yaw - deg_to_rad(rc.x), 0)
+		view.recoil = w.recoil_offset() - rc
+		var z := w.data.scope_fov2 if zoom2 else w.data.scope_fov
+		camera.fov = lerpf(FOV, z if z > 0.0 else FOV, fighter.scope_t)
 		view.update(dt, fighter.h_speed(), fighter.is_airborne(), _wall, fighter.scope_t)
 		_spec_pos = camera.global_position
 		_spec_yaw = fighter.cmd_yaw
 	else:
 		view.visible = false
-		camera.fov = Settings.num("fov")
+		camera.fov = FOV
 		if spectate and spectate.alive:
 			var p := spectate.prev_pos.lerp(spectate.global_position, Engine.get_physics_interpolation_fraction()) + Vector3.UP * (spectate.eye_height() + 0.35)
 			_spec_yaw = lerp_angle(_spec_yaw, spectate.cmd_yaw, 1.0 - exp(-dt * 7.0))

@@ -85,7 +85,7 @@ func _on_fired(shot: Dictionary, hit: Dictionary, f: Fighter) -> void:
 			m.fire()
 			from = m.muzzle()
 		Sfx.play_at("fire_" + id, from, 4.0, randf_range(0.97, 1.03), 90.0)
-	fx.tracer(from, hit.pos)
+	if not own or Settings.flag("tracers") and f.scope_t < 0.5: fx.tracer(from, hit.pos)
 	noise.emit(f.global_position, f.team, 40.0)
 	if hit.kind == "world":
 		var s: String = hit.collider.get_meta("surface", "stone")

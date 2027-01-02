@@ -50,7 +50,9 @@ static func light(parent: Node3D, early := false) -> DirectionalLight3D:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we := WorldEnvironment.new()
 	we.environment = env
+	we.add_to_group("env")
 	parent.add_child(we)
+	Settings.apply_env(we)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("ffe4b8")
 	sun.light_energy = 0.62

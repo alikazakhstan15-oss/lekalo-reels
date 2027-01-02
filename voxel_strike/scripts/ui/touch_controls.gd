@@ -149,7 +149,7 @@ func _joy(p: Vector2) -> void:
 	_joy_vec = v
 	var d := Settings.num("joy_dead")
 	var l := v.length()
-	rig.move_input(Vector2.ZERO if l < d else Vector2(v.x, -v.y) / l * ((l - d) / (1.0 - d)))
+	rig.move_input(Vector2.ZERO if l < d else Vector2(v.x, -v.y) / l)      # как на клавишах: сразу полный ход, тихий шаг отдельной кнопкой
 	queue_redraw()
 
 func release_all() -> void:

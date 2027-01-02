@@ -40,6 +40,8 @@ func _init(team := 0, detailed := false) -> void:
 	skel.add_child(body)
 	body.skeleton = body.get_path_to(skel) if body.is_inside_tree() else NodePath("..")
 	body.custom_aabb = AABB(Vector3(-0.8, 0, -0.9), Vector3(1.6, 2.1, 1.8))
+	_contrast()
+	Settings.changed.connect(func(k: String) -> void: if k == "boost": _contrast())
 	skel.add_child(gun)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.34, 0.34)
@@ -54,6 +56,16 @@ func _init(team := 0, detailed := false) -> void:
 	flash.visible = false
 	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gun.add_child(flash)
+
+static var _rim: ShaderMaterial
+## Повышенный контраст: светлая кромка, чтобы фигура не сливалась со стеной.
+func _contrast() -> void:
+	if _rim == null:
+		var s := Shader.new()
+		s.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, shadows_disabled;\nvoid fragment(){ float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0); ALBEDO = vec3(0.9, 0.95, 1.0) * (0.05 + f * 0.3); }"
+		_rim = ShaderMaterial.new()
+		_rim.shader = s
+	body.material_overlay = _rim if Settings.flag("boost") else null
 
 static func mesh_for(team: int, detailed: bool) -> ArrayMesh:
 	var c: Array = TEAMS[Settings.idx("team_color")][team]

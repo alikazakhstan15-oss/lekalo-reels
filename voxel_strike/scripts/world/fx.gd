@@ -66,7 +66,7 @@ func impact(pos: Vector3, normal: Vector3, surface: String) -> void:
 	var up := Vector3.UP if absf(normal.y) < 0.9 else Vector3.FORWARD
 	_marks.set_instance_transform(_mi, Transform3D(Basis.looking_at(-normal, up), pos + normal * (0.006 + 0.0002 * (_mi % 10))))
 	_mi = (_mi + 1) % MARKS
-	var q := Settings.idx("quality")
+	var q := Settings.idx("particles")
 	var n: int = {"stone": 2, "metal": 1, "wood": 2}[surface] + q
 	for i in n:
 		var v := (normal * _rng.randf_range(1.6, 3.2) + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0.2, 1.4), _rng.randf_range(-1, 1)))

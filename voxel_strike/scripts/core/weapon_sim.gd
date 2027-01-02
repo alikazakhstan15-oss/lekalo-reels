@@ -4,6 +4,14 @@ enum State {DEPLOY, READY, FIRE, RECOVER, RELOAD, INSPECT, HOLSTERED}
 const EPS := 0.00001
 const TAP_BUFFER := 0.1       ## сколько живёт тап, сделанный чуть раньше готовности
 const INSPECT_TIME := 2.3
+const RECOIL_SCALE := 2.0     ## пуля уходит на два отклонения ствола
+const TRACKING := 0.45        ## доля отдачи, которую показывает камера
+const PUNCH_EXP := 8.0
+const PUNCH_LIN := 18.0
+const PUNCH_VEL := 4.5
+const VIEW_EXTRA := 0.055
+const VIEW_DECAY := 18.0
+const LN10 := 2.302585
 
 static var _next_shot_id := 0
 
@@ -24,8 +32,14 @@ var press_time := 0.0
 var pending := false
 var pending_aim := Vector2.ZERO
 var dry_clicked := false
-var heat := 0.0               ## дробный номер серии
-var bias := Vector2.ZERO
+var heat := 0.0               ## дробный номер выстрела в рисунке отдачи
+var burst := 0                ## выстрелов подряд с последнего нажатия
+var punch := Vector2.ZERO     ## отклонение ствола, градусы: вправо и вверх
+var punch_vel := Vector2.ZERO
+var view_punch := Vector2.ZERO
+var prev_punch := Vector2.ZERO
+var prev_view := Vector2.ZERO
+var penalty := 0.0            ## неточность от стрельбы и приземления, радианы
 var last_shot := -100.0
 var spread_enabled := true
 var infinite_reserve := false
@@ -71,6 +85,7 @@ func clear_trigger() -> void:
 func press(aim: Vector2) -> void:
 	if held: return                # два источника огня не удваивают темп
 	held = true
+	burst = 0
 	pending = true
 	dry_clicked = false
 	pending_aim = aim
@@ -103,30 +118,57 @@ func start_inspect() -> bool:
 	events.append({"type": "inspect"})
 	return true
 
-## Доля оставшейся отдачи: 1 во время серии, плавно к 0 после паузы.
-func _recovery() -> float:
-	var t := clock - last_shot - data.recoil_delay
-	if t <= 0.0: return 1.0
-	if t >= data.recoil_return: return 0.0
-	return 1.0 - smoothstep(0.0, 1.0, t / data.recoil_return)
+## Куда уйдёт следующая пуля относительно прицела без случайного разброса, градусы.
+func recoil_offset() -> Vector2: return punch * RECOIL_SCALE
 
-## Расчётное смещение следующего выстрела без случайного разброса, градусы.
-func recoil_offset() -> Vector2:
-	var k := _recovery()
-	if k <= 0.0: return Vector2.ZERO
-	return (data.recoil_at(heat + 1.0) + bias) * k
+## Насколько отдача поднимает камеру, градусы.
+func camera_offset(f := 1.0) -> Vector2:
+	return prev_punch.lerp(punch, f) * RECOIL_SCALE * TRACKING + prev_view.lerp(view_punch, f)
 
-## Радиус случайного разброса, градусы.
-func spread_radius(speed: float, airborne: bool, crouched: bool, scoped: bool) -> float:
-	var h := heat * _recovery()
-	var r := data.spread_burst * clampf(h / maxf(data.spread_burst_shots - 1.0, 1.0), 0.0, 1.0)
-	if data.spread_hip > 0.0 and not scoped: r += data.spread_hip
-	if speed > 0.1: r += data.spread_move * pow(clampf(speed / 5.2, 0.0, 1.0), 1.35)
-	if airborne: r += data.spread_air
-	elif crouched and speed < 0.1: r *= 0.8
-	return r
+func scoped_index(ctx: Dictionary) -> int: return 1 if ctx.scoped else 0
 
-## Один шаг симуляции. ctx: aim, speed, airborne, crouched, scoped. Возвращает принятые выстрелы.
+## Неточность в радианах без собственного разброса ствола. ctx: speed, top (м/с), walk, vy (м/с).
+func inaccuracy(ctx: Dictionary) -> float:
+	var m := scoped_index(ctx)
+	var r := penalty + lerpf(data.inacc_stand[m], data.inacc_crouch[m], ctx.crouch)
+	if ctx.airborne:          # в верхней точке прыжка точнее, чем на взлёте
+		var j := 7.67
+		r += data.inacc_jump * clampf((sqrt(absf(ctx.vy)) - sqrt(j * 0.25)) / (sqrt(j) - sqrt(j * 0.25)), 0.0, 2.0)
+	var k := clampf((ctx.speed / maxf(ctx.top, 0.1) - 0.34) / (0.95 - 0.34), 0.0, 1.0)
+	if k > 0.0: r += data.inacc_move * (k if ctx.walk else pow(k, 0.25))
+	return minf(r, 1.0)
+
+## Полный радиус разлёта, градусы. Его показывает динамический прицел.
+func spread_degrees(ctx: Dictionary) -> float:
+	return rad_to_deg(atan(inaccuracy(ctx) + data.spread[scoped_index(ctx)]))
+
+func land(speed: float) -> void: penalty += data.inacc_land * speed / 0.0254
+
+func reset_recoil() -> void:
+	heat = 0.0
+	penalty = 0.0
+	punch = Vector2.ZERO
+	punch_vel = Vector2.ZERO
+	view_punch = Vector2.ZERO
+	prev_punch = Vector2.ZERO
+	prev_view = Vector2.ZERO
+
+func _decay(dt: float, crouch: float) -> void:
+	var a := punch * exp(-dt * PUNCH_EXP)
+	a = a.move_toward(Vector2.ZERO, PUNCH_LIN * dt)
+	a += punch_vel * dt * 0.5
+	punch_vel *= exp(-dt * PUNCH_VEL)
+	punch = a + punch_vel * dt * 0.5
+	view_punch *= exp(-dt * VIEW_DECAY)
+	if punch.length_squared() < 1e-6 and punch_vel.length_squared() < 1e-4:
+		punch = Vector2.ZERO
+		punch_vel = Vector2.ZERO
+	var k := clampf((heat - data.recovery_shots.x) / maxf(data.recovery_shots.y - data.recovery_shots.x, 1.0), 0.0, 1.0)
+	var t := lerpf(lerpf(data.recovery.x, data.recovery_final.x, k), lerpf(data.recovery.y, data.recovery_final.y, k), crouch)
+	penalty *= exp(-dt * LN10 / t)
+	if clock - last_shot > data.interval * 1.1: heat *= exp(-dt * LN10 * 2.0)
+
+## Один шаг симуляции. ctx собирает Fighter.context(). Возвращает принятые выстрелы.
 func step(dt: float, ctx: Dictionary) -> Array[Dictionary]:
 	var shots: Array[Dictionary] = []
 	if reloading:
@@ -153,27 +195,36 @@ func step(dt: float, ctx: Dictionary) -> Array[Dictionary]:
 			break
 		shots.append(_shoot(pending_aim if pending else ctx.aim as Vector2, due, ctx))
 		pending = false
+	prev_punch = punch
+	prev_view = view_punch
+	_decay(dt, ctx.crouch)
 	clock += dt
 	return shots
 
 func _shoot(aim: Vector2, due: float, ctx: Dictionary) -> Dictionary:
-	var k := _recovery()
 	var off := recoil_offset()
-	var radius := spread_radius(ctx.speed, ctx.airborne, ctx.crouched, ctx.scoped)
-	if k < 1.0:                    # возобновление серии с оставшегося смещения, без скачка
-		heat *= k
-		bias = off - data.recoil_at(heat + 1.0)
-		if k <= 0.0: bias = Vector2.ZERO
-	var a := rng.randf() * TAU     # равномерно по площади диска, два числа на выстрел всегда
-	var r := sqrt(rng.randf()) * radius
-	var spread := Vector2(cos(a), sin(a)) * r if spread_enabled else Vector2.ZERO
+	var ina := inaccuracy(ctx)
+	var radius := spread_degrees(ctx)
+	# два независимых круга: неточность и собственный разброс ствола; четыре числа на выстрел всегда
+	var a := rng.randf() * TAU
+	var ra := rng.randf() * ina
+	var b := rng.randf() * TAU
+	var rb := rng.randf() * data.spread[scoped_index(ctx)]
+	var v := Vector2.from_angle(a) * ra + Vector2.from_angle(b) * rb
+	var spread := Vector2(rad_to_deg(atan(v.x)), rad_to_deg(atan(v.y))) if spread_enabled else Vector2.ZERO
+	var k := data.kick(int(heat), ctx.scoped)
+	var force := k.y * (lerpf(0.75, 1.0, minf(1.0, burst / 4.0)) if data.automatic else 1.0)
+	var impulse := Vector2(sin(deg_to_rad(k.x)), cos(deg_to_rad(k.x))) * force
+	punch_vel += impulse
+	view_punch += impulse * VIEW_EXTRA
+	penalty += data.inacc_fire
 	heat += 1.0
-	bias *= 0.75
+	burst += 1
 	mag -= 1
 	last_shot = clock
 	next_time = due + data.interval
 	_next_shot_id += 1
-	return {"id": _next_shot_id, "aim": aim, "recoil": off, "spread": spread, "radius": radius, "index": int(heat), "time": due, "speed": ctx.speed, "mag": mag}
+	return {"id": _next_shot_id, "aim": aim, "recoil": off, "spread": spread, "radius": radius, "index": burst, "time": due, "speed": ctx.speed, "mag": mag}
 
 func take_events() -> Array[Dictionary]:
 	var e := events

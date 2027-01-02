@@ -101,3 +101,30 @@ func _hudedit(m: Node) -> void:
 	m.show_menu()
 	m._ui.add_child(HudEditor.new())
 	await secs(0.3)
+
+func _set_tab(m: Node, t: String, sec := "") -> void:
+	for c in m._ui.get_children(): if c is SettingsPanel: c.free()
+	SettingsPanel._last = t
+	var p := SettingsPanel.new()
+	m._ui.add_child(p)
+	await secs(0.3)
+	if sec != "": p.jump(sec)
+	await secs(0.2)
+func _s_video(m: Node) -> void: await _set_tab(m, "Видео")
+func _s_audio(m: Node) -> void: await _set_tab(m, "Звук")
+func _s_ctl(m: Node) -> void: await _set_tab(m, "Управление")
+func _s_cross(m: Node) -> void: await _set_tab(m, "Игра", "Прицел")
+func _s_item(m: Node) -> void: await _set_tab(m, "Игра", "Предмет")
+func _spray2(m: Node) -> void:
+	m._world.rig.action("fire", true)
+	await secs(0.75)
+	m._world.rig.action("fire", false)
+func _edit(m: Node) -> void: await _hudedit(m)
+func _spray3(m: Node) -> void:
+	m._world.rig.action("fire", true)
+	await secs(0.5)
+func _sniper(m: Node) -> void:
+	m._world.player.give("linza")
+	await secs(1.6)
+	m._world.rig.action("scope", true)
+	await secs(0.3)

@@ -14,19 +14,30 @@ class_name WeaponData extends Resource
 @export var deploy_time := 0.32
 @export var reload_time := 1.35
 @export var reload_commit := 0.9
+@export var range_mod := 0.98        ## доля урона, остающаяся через каждые 12,7 м
+@export var max_speed := Vector2(240, 240)   ## юнитов/с: обычная и с оптикой
 @export_group("Отдача")
-## x — номер выстрела, y/z — полное смещение вправо/вверх в градусах.
-@export var recoil_curve: PackedVector3Array
-@export var recoil_delay := 0.12
-@export var recoil_return := 0.26
-@export_group("Разброс, градусы")
-@export var spread_burst := 0.22
-@export var spread_burst_shots := 12
-@export var spread_move := 1.6
-@export var spread_air := 2.6
-@export var spread_hip := 0.0
+@export var recoil_seed := 1
+@export var recoil_angle_var := 0.0
+@export var recoil_mag := Vector2(30, 30)     ## обычный режим и оптика
+@export var recoil_mag_var := Vector2.ZERO
+@export_group("Неточность, радианы (обычная / с оптикой)")
+@export var spread := Vector2(0.0006, 0.0006)
+@export var inacc_stand := Vector2(0.006, 0.006)
+@export var inacc_crouch := Vector2(0.005, 0.005)
+@export var inacc_move := 0.1
+@export var inacc_jump := 0.1
+@export var inacc_land := 0.0002
+@export var inacc_fire := 0.008
+@export_group("Восстановление, с (стоя / сидя)")
+@export var recovery := Vector2(0.37, 0.3)
+@export var recovery_final := Vector2(0.5, 0.42)
+@export var recovery_shots := Vector2i(2, 5)
 @export_group("Оптика")
+## Вертикальный угол обзора двух ступеней, 0 — без оптики.
 @export var scope_fov := 0.0
+@export var scope_fov2 := 0.0
+@export var unzoom_after_shot := false
 @export_group("Анимация")
 @export var kick_back := 0.045
 @export var kick_up := 1.6
@@ -41,16 +52,22 @@ static func get_by_id(key: String) -> WeaponData:
 		_all[key] = load("res://data/weapons/%s.tres" % key)
 	return _all[key]
 
-## Линейная интерполяция полной кривой отдачи по номеру выстрела (от 1).
-func recoil_at(shot: float) -> Vector2:
-	if recoil_curve.is_empty():
-		return Vector2.ZERO
-	var prev := recoil_curve[0]
-	if shot <= prev.x:
-		return Vector2(prev.y, prev.z)
-	for p in recoil_curve:
-		if shot <= p.x:
-			var k := (shot - prev.x) / maxf(p.x - prev.x, 0.0001)
-			return Vector2(lerpf(prev.y, p.y, k), lerpf(prev.z, p.z, k))
-		prev = p
-	return Vector2(prev.y, prev.z)
+var _table: Array = []
+
+## Толчок выстрела номер i: x — угол в градусах от вертикали, y — сила.
+func kick(i: int, scoped: bool) -> Vector2:
+	if _table.is_empty(): _build()
+	var t: PackedVector2Array = _table[1 if scoped else 0]
+	return t[i % t.size()]
+
+## Автоматическое оружие сглаживает соседние толчки — так получается узнаваемый рисунок.
+func _build() -> void:
+	for m in 2:
+		var r := SourceRng.new(recoil_seed)
+		var t := PackedVector2Array()
+		var cur := Vector2.ZERO
+		for i in 64:
+			var n := Vector2(r.between(-recoil_angle_var, recoil_angle_var), recoil_mag[m] + r.between(-recoil_mag_var[m], recoil_mag_var[m]))
+			cur = cur.lerp(n, 0.55) if automatic and i > 0 else n
+			t.append(cur)
+		_table.append(t)
