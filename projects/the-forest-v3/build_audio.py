@@ -14,7 +14,7 @@ def load(p,a,d):return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss'
 q=T(.3);KK=np.sin(2*np.pi*(46*q+5*(1-np.exp(-q*34))))*np.exp(-q*10)
 # уютная музыка → обрыв → тишина → погоня → ночь → бит на призыве
 a=load(K+'/mus/050.mp3',10,6);a/=np.abs(a).max();i=int(1.8*SR);n=int(4.5*SR);M[i:i+n]+=a[:n]*.55
-a=load(K+'/mus/050.mp3',30,6);a/=np.abs(a).max();i=int(16.42*SR);n=min(len(a),N-i);M[i:i+n]+=a[:n]*.6
+a=load(K+'/mus/050.mp3',30,7);a/=np.abs(a).max();i=int(16.42*SR);n=min(len(a),N-i);M[i:i+n]+=a[:n]*.6
 def drone(t,d,g):
     q=T(d);x=lp(saw(hz(28),q)+saw(hz(28)*1.01,q)+saw(hz(34),q)*.5,240)*np.minimum(1,q/.3)*np.minimum(1,(d-q)/.1);add(M,t,x,g)
 drone(6.5,1.5,.18);drone(12.95,3.4,.13);st=60/172
@@ -40,7 +40,7 @@ fx('036',8.1,.45,.36);boom(8.03,1.1)
 for t in(8.88,10.02,11.02):boom(t,.9)
 for t in(9.18,9.64,10.44):fx('020',t,.4)
 fx('059',12.2,.35,.7);fx('071',12.9,.4);boom(13.06,.9);fx('008',15.72,.4,.5);fx('017',15.5,.3)
-fx('066',16.9,.4,.7);fx('020',17.62,.4);fx('022',17.95,.3,.7);fx('017',18.72,.35);fx('028',19.24,.7,.4);fx('053',20.0,.3);fx('052',20.72,.4);boom(20.72,.7)
+fx('066',16.9,.4,.7);fx('020',17.62,.4);fx('022',17.95,.3,.7);fx('017',18.72,.35);fx('028',19.24,.7,.4);fx('053',20.0,.3);fx('017',20.66,.35);fx('028',21.68,.7,.4);fx('011',21.84,.16,.8);boom(20.72,.7)
 w=wave.open(D+'/audio/vo.wav');v=np.frombuffer(w.readframes(N),np.int16)/32768.;v=np.pad(v,(0,max(0,N-len(v))))[:N];v=v/np.abs(v).max();F=np.fft.rfft(v);f=np.fft.rfftfreq(N,1/SR);v=np.fft.irfft(F*(f>75)*(1+.35*(f>2500)*(f<6500)),N);v/=np.abs(v).max()
 env=np.convolve(np.abs(v),np.ones(2600)/2600,'same');on=np.convolve(np.clip(env/.05,0,1),np.ones(5000)/5000,'same');ti=np.arange(N)/SR;fo=np.clip((END-ti)/.35,0,1)
 bed=(M*.55*(1-.5*on)[:,None]+X*.5*(1-.35*on)[:,None])*fo[:,None];Y=np.tanh(bed+v[:,None]*.95)
