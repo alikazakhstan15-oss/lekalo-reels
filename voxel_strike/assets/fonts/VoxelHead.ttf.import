@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://3o6xq3oio4u4"
-path="res://.godot/imported/GolosText.ttf-cf372e4945473767a8775275fad0ddb5.fontdata"
+uid="uid://bjuyc5gpth338"
+path="res://.godot/imported/VoxelHead.ttf-4bff39dbab022ebb5875819974ed41c9.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/GolosText.ttf"
-dest_files=["res://.godot/imported/GolosText.ttf-cf372e4945473767a8775275fad0ddb5.fontdata"]
+source_file="res://assets/fonts/VoxelHead.ttf"
+dest_files=["res://.godot/imported/VoxelHead.ttf-4bff39dbab022ebb5875819974ed41c9.fontdata"]
 
 [params]
 

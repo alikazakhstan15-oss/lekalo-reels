@@ -1,4 +1,4 @@
-VOXEL STRIKE 0.7.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
+VOXEL STRIKE 0.8.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
 
 БЫСТРЫЙ ПУТЬ: установи VOXEL_STRIKE-debug.apk. Нужен 64-битный телефон (arm64), Android 7.0 или новее.
 Android попросит разрешить установку из этого источника. Если старая версия не даёт обновиться
@@ -28,4 +28,4 @@ tools/gen_blocks.py        текстуры блоков
 scripts/core/match_stats.gd  учёт матча и рейтинг
 scripts/world/relief.gdshader  объём блоков
 tests/run_tests.tscn       автотесты логики
-Шрифты: Sofia Sans Extra Condensed, Roboto Condensed и Golos Text, лицензии OFL — в assets/fonts.
+Шрифты: Tektur (файлы Voxel*.ttf), лицензия OFL — в assets/fonts.

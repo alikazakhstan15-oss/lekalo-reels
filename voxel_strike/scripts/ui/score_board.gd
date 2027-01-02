@@ -9,6 +9,7 @@ func _draw() -> void: table(self, arena, Vector2(size.x * 0.5 - 380, 84), 760)
 static func table(ci: Control, arena: MatchArena, o: Vector2, w: float) -> void:
 	ci.draw_rect(Rect2(o, Vector2(w, 420)), Color(Ui.GRAPHITE, 0.92))
 	var y := o.y + 30
+	Ui.text(ci, Vector2(o.x + w - 15, o.y + 410), "ID " + Settings.pid, 13, Ui.GREY, HORIZONTAL_ALIGNMENT_RIGHT)
 	for t: int in [arena.player.team, 1 - arena.player.team]:
 		Ui.text(ci, Vector2(o.x + 20, y), ci.tr("Наша команда") if t == arena.player.team else ci.tr("Соперники"), 20, arena.hud.team_color(t))
 		var cols := [["У", 330], ["С", 380], ["П", 430], ["В голову", 515], ["Урон/р", 595], ["Рейтинг", 675], ["Лучший", 745]]

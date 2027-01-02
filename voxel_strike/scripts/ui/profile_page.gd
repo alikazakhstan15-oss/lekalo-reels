@@ -34,6 +34,17 @@ func _ready() -> void:
 		Settings.set_nick(t)
 		nick_changed.emit())
 	ed.text_submitted.connect(func(_t: String) -> void: ed.release_focus())
+	var idb := Ui.button("", Callable(), false, 15, 34)
+	idb.text = "ID  " + Settings.pid
+	idb.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(Settings.pid)
+		idb.text = tr("Скопировано")
+		await get_tree().create_timer(1.2).timeout
+		if is_instance_valid(idb): idb.text = "ID  " + Settings.pid)
+	idb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	add_child(idb)
+	idb.position = Vector2(_l + 18, 342)
+	idb.size = Vector2(244, 34)
 	var h := Ui.hbox(8)
 	add_child(h)
 	h.position = Vector2(_l + 300, 112)
@@ -112,33 +123,33 @@ func _draw() -> void:
 	var av := Rect2(cx - 72, 132, 144, 144)
 	draw_texture_rect(load("res://assets/icons/avatar.png"), av, false)
 	draw_rect(av, Color(Ui.MILK, 0.8), false, 2.0)
-	Ui.text(self, Vector2(cx, 360), tr("Матчи с ботами на этом телефоне"), 13, Ui.GREY, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.text(self, Vector2(cx, 396), tr("Матчи с ботами на этом телефоне"), 12, Ui.GREY, HORIZONTAL_ALIGNMENT_CENTER)
 	# победы: одна полоса из частей, подписи рядом
 	var n := int(a.matches)
-	Ui.text(self, Vector2(x + 18, 396), tr("Матчи"), 16, Ui.GREY)
-	Ui.text(self, Vector2(x + 262, 398), str(n), 28, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
+	Ui.text(self, Vector2(x + 18, 424), tr("Матчи"), 16, Ui.GREY)
+	Ui.text(self, Vector2(x + 262, 426), str(n), 28, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
 	var bx := x + 18
-	draw_rect(Rect2(bx, 408, 244, 12), Color(1, 1, 1, 0.08))
+	draw_rect(Rect2(bx, 434, 244, 12), Color(1, 1, 1, 0.08))
 	var parts := [["wins", GOOD, "Победы"], ["losses", BAD, "Поражения"], ["draws", Color("8d949e"), "Ничьи"], ["left", Color("565d68"), "Прерваны"]]
 	for p: Array in parts:
 		if n == 0: break
 		var w := 244.0 * int(a[p[0]]) / n
-		if w > 0: draw_rect(Rect2(bx, 408, maxf(w - 2, 2), 12), p[1])
+		if w > 0: draw_rect(Rect2(bx, 434, maxf(w - 2, 2), 12), p[1])
 		bx += w
 	for i in 4:
-		var q := Vector2(x + 18 + (i % 2) * 126, 444 + (i / 2) * 26)
+		var q := Vector2(x + 18 + (i % 2) * 126, 468 + (i / 2) * 24)
 		draw_rect(Rect2(q + Vector2(0, -11), Vector2(10, 10)), parts[i][1])
 		Ui.text(self, q + Vector2(16, 0), "%s  %d" % [tr(parts[i][2]), a[parts[i][0]]], 14, Ui.MILK)
 	var f := favourite()
-	Ui.text(self, Vector2(x + 18, 512), tr("Любимое оружие"), 16, Ui.GREY)
+	Ui.text(self, Vector2(x + 18, 528), tr("Любимое оружие"), 16, Ui.GREY)
 	if f == "":
-		Ui.text(self, Vector2(x + 18, 540), "—", 22, Ui.MILK)
+		Ui.text(self, Vector2(x + 18, 554), "—", 22, Ui.MILK)
 		return
 	var t := WeaponModels.icon(f)
 	var k := minf(150.0 / t.get_width(), 56.0 / t.get_height())
-	draw_texture_rect(t, Rect2(Vector2(x + 18, 524), t.get_size() * k), false)
-	Ui.text(self, Vector2(x + 262, 546), tr(WeaponData.get_by_id(f).title), 22, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
-	Ui.text(self, Vector2(x + 262, 568), tr("Убийств: %d") % Settings.career.guns[f].kills, 14, Ui.GREY, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_texture_rect(t, Rect2(Vector2(x + 18, 538), t.get_size() * k), false)
+	Ui.text(self, Vector2(x + 262, 560), tr(WeaponData.get_by_id(f).title), 22, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
+	Ui.text(self, Vector2(x + 262, 582), tr("Убийств: %d") % Settings.career.guns[f].kills, 14, Ui.GREY, HORIZONTAL_ALIGNMENT_RIGHT)
 
 # ---------- обзор ----------
 func _draw_over() -> void:

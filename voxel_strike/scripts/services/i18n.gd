@@ -414,6 +414,18 @@ const EN := {
 	"Урон/р": "ADR",
 	"Лучший": "MVP",
 	"Волнорез": "Breakwater",
+	"Запуск передачи": "Started the uplink",
+	"Отключение передачи": "Stopped the uplink",
+	"Больше всех убийств": "Most eliminations",
+	"%s: убийств за раунд %d, урон %d": "%s: %d round kills, %d damage",
+	"РАУНД ЗА НАМИ": "ROUND WON",
+	"РАУНД ЗА СОПЕРНИКОМ": "ROUND LOST",
+	"ЛУЧШИЙ:": "MVP:",
+	"Тебя убил": "Killed by",
+	"Осталось здоровья: %d": "Health left: %d",
+	"Ты нанёс: %d, попаданий %d": "You dealt: %d in %d hits",
+	"Получил: %d, попаданий %d": "You took: %d in %d hits",
+	"Наблюдение": "Spectating",
 }
 
 static func install() -> void:

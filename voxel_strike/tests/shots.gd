@@ -46,6 +46,49 @@ func _avatar(m: Node) -> void:
 	i = i.get_region(Rect2i((i.get_width() - h) / 2, 0, h, h))
 	i.resize(128, 128, Image.INTERPOLATE_LANCZOS)
 	i.save_png("res://assets/icons/avatar.png")
+func _portraits(m: Node) -> void:      # лица для верхней панели боя: снимок моделей меню
+	m._ui.visible = false
+	var w: MenuScene = m._world
+	await secs(0.5)
+	w.set_process(false)
+	for i in 3:
+		for k in 3: w.heroes[k].visible = k == i
+		w.heroes[i].rotation.y = PI + 0.25
+		w.cam.fov = 10.5
+		w.cam.position = w.heroes[i].position + Vector3(0, 1.6, 2.9)
+		w.cam.rotation = Vector3.ZERO
+		await wait(4)
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.resize(96, 96, Image.INTERPOLATE_LANCZOS)
+		im.save_png("res://assets/icons/face_%d.png" % w.heroes[i]._look)
+func _fight(m: Node) -> void:          # лента, карточка убийцы и итог раунда
+	var a: MatchArena = m._world
+	var foe: Array = a.fighters.filter(func(f: Fighter) -> bool: return f.team != a.player.team)
+	a.player.invulnerable = false
+	foe[1].take_damage(50, a.fighters[1], "rif", "body")
+	foe[1].take_damage(80, a.player, "deagle", "head")
+	foe[2].take_damage(200, a.player, "rif", "body")
+	foe[0].take_damage(34, a.player, "rif", "body")
+	a.fighters[3].take_damage(200, foe[0], "ssg08", "head")
+	await secs(0.15)
+func _dying(m: Node) -> void:
+	var a: MatchArena = m._world
+	var foe: Array = a.fighters.filter(func(f: Fighter) -> bool: return f.team != a.player.team)
+	a.player.invulnerable = false
+	a.player.take_damage(40, foe[0], "m4a4", "body")
+	a.player.take_damage(100, foe[0], "m4a4", "head")
+	await secs(0.4)
+func _uplink(m: Node) -> void:
+	var a: MatchArena = m._world
+	a.hud.info.phase = MatchRules.Phase.UPLINK
+	a.set_process(false)
+	await secs(0.3)
+func _won(m: Node) -> void:
+	var a: MatchArena = m._world
+	a.hud.killer = {}
+	for f: Fighter in a.fighters: if f.team != a.player.team: f.take_damage(300, a.fighters[1], "rif", "body")
+	await secs(0.7)
 func _faces(m: Node) -> void:          # лица крупно, для сверки с образцом
 	m._ui.visible = false
 	var w: MenuScene = m._world

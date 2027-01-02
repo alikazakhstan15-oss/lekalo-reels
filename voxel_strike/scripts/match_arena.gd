@@ -13,6 +13,7 @@ var stats: Dictionary = {}
 var book: Dictionary = {}          ## боец -> MatchStats
 var _hurt: Dictionary = {}         ## жертва -> {кто: урон} в этом раунде
 var _deaths: Array[Dictionary] = []
+var _duel: Dictionary = {}         ## жертва -> {кто: [урон, попаданий]} в этом раунде
 var _first := false
 var _hero: Fighter                 ## кто запустил или прервал передачу
 var _saved := false
@@ -140,6 +141,9 @@ func _begin_round() -> void:
 	use_t.clear()
 	for f in fighters: book[f].begin_round()
 	_hurt.clear()
+	_duel.clear()
+	hud.win = {}
+	hud.killer = {}
 	_deaths.clear()
 	_first = false
 	_hero = null
@@ -210,7 +214,8 @@ func _on_round_end(team: int, reason: String) -> void:
 	use_t.clear()
 	for f in fighters: loadouts[f].earn(rules.award(f.team))
 	if spectator_only: return
-	hud.show_banner("Ничья" if team < 0 else ("Раунд за нами" if team == player.team else "Раунд за соперником"), reason, 4.2)
+	hud.banner_t = 0.0
+	if team < 0: hud.show_banner("Ничья", reason, 4.2)
 	Sfx.play("win" if team == player.team else "lose", -6.0 + Settings.db("vol_end"))
 
 func _on_match_end(team: int) -> void:
@@ -240,8 +245,10 @@ func alive_counts() -> Array[int]:
 func _on_died(info: Dictionary) -> void:
 	super(info)
 	var v: Fighter = info.victim
-	_count_death(v, info)
-	if info.from: hud.add_feed(info.from.display_name, info.from.team, info.weapon, v.display_name, v.team, info.zone == "head")
+	var helper := _count_death(v, info)
+	if info.from: hud.add_feed(info.from.display_name, info.from.team, info.weapon, v.display_name, v.team, info.zone == "head", helper.display_name if helper else "")
+	if v == player and info.from and not spectator_only:
+		hud.killer = {"f": info.from, "w": info.weapon, "hp": (info.from as Fighter).health, "given": _duel.get(info.from, {}).get(v, [0, 0]), "taken": _duel.get(v, {}).get(info.from, [0, 0]), "head": info.zone == "head", "t": 6.0}
 	if v == carrier: _drop_module()
 	use_t.erase(v)
 	if v == player or v == rig.spectate: _next_spectate()
@@ -252,15 +259,21 @@ func _on_damaged(info: Dictionary) -> void:
 	book[info.from].dealt(info.weapon, info.real)
 	var h: Dictionary = _hurt.get_or_add(info.victim, {})
 	h[info.from] = h.get(info.from, 0) + info.real
+	var q: Array = (_duel.get_or_add(info.victim, {}) as Dictionary).get_or_add(info.from, [0, 0])
+	q[0] += info.real
+	q[1] += 1
 
-func _count_death(v: Fighter, info: Dictionary) -> void:
+## Возвращает помощника с наибольшим уроном.
+func _count_death(v: Fighter, info: Dictionary) -> Fighter:
 	stats[v].deaths += 1
 	book[v].r_dead = true
 	var who: Fighter = info.from
+	var helper: Fighter
 	for f: Fighter in _hurt.get(v, {}):
 		if f != who and _hurt[v][f] >= MatchStats.ASSIST_DAMAGE:
 			stats[f].assists += 1
 			book[f].r_good = true
+			if helper == null or _hurt[v][f] > _hurt[v][helper]: helper = f
 	var now := int(_clock * 1000.0)
 	if who and who != v:
 		book[who].killed(info.weapon, info.zone == "head")
@@ -269,6 +282,7 @@ func _count_death(v: Fighter, info: Dictionary) -> void:
 		for x in _deaths:          # размен: выбитый только что успел кого-то убить
 			if x.by == v and now - x.t <= MatchStats.TRADE_TIME * 1000.0: book[x.who].r_good = true
 	_deaths.append({"who": v, "by": who, "t": now})
+	return helper
 
 ## Лучший боец раунда: запустивший или прервавший передачу, иначе больше всех убийств и урона у победителей.
 func _tally_round(team: int, reason: String) -> void:
@@ -279,6 +293,8 @@ func _tally_round(team: int, reason: String) -> void:
 		for f in fighters:
 			if f.team == team and (best == null or book[f].r_kills * 1000 + book[f].r_damage > book[best].r_kills * 1000 + book[best].r_damage): best = f
 	stats[best].mvp += 1
+	var n: int = book[best].r_kills
+	hud.win = {"team": team, "reason": reason, "mvp": best, "why": ("Запуск передачи" if reason == "Передача завершена" else "Отключение передачи") if best == _hero else "Больше всех убийств", "fact": tr("%s: убийств за раунд %d, урон %d") % [best.display_name, n, book[best].r_damage], "t": 4.6}
 	if not spectator_only: _report(3)
 
 ## Итог для профиля. won: 0 поражение, 1 победа, 2 ничья, 3 матч прерван.
@@ -582,7 +598,7 @@ func _process(dt: float) -> void:
 		_module.rotation.y = carrier.cmd_yaw
 	else: _module.position = module_pos
 	if spectator_only: return
-	hud.info = {"score": rules.score, "time": rules.timer, "alive": alive_counts(), "phase": rules.phase, "label": PHASE_LABEL[rules.phase] if not (rules.final_round and rules.phase == 1) else "Удержание маяка", "money": loadouts[player].money, "carrier": carrier == player, "spectate": rig.spectate.display_name if not player.alive and rig.spectate else ""}
+	hud.info = {"score": rules.score, "time": rules.timer, "alive": alive_counts(), "phase": rules.phase, "label": PHASE_LABEL[rules.phase] if not (rules.final_round and rules.phase == 1) else "Удержание маяка", "money": loadouts[player].money, "carrier": carrier == player, "spectate": rig.spectate if not player.alive else null, "holder": carrier if carrier and carrier.team == player.team else null, "kills": book[player].r_kills}
 	if rig.spectate and not rig.spectate.alive: _next_spectate()
 	var what := can_use(player)
 	controls.set_hidden("use", what == "")

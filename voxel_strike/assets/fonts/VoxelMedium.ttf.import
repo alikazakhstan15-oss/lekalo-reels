@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b2nixmbq2pn85"
-path="res://.godot/imported/RobotoCondensed.ttf-df9ed5d6bbcec21f39a42020098a5fa1.fontdata"
+uid="uid://bi76bqjpcv751"
+path="res://.godot/imported/VoxelMedium.ttf-0f3041eaaf8623085af4b8bdf8e7e142.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/RobotoCondensed.ttf"
-dest_files=["res://.godot/imported/RobotoCondensed.ttf-df9ed5d6bbcec21f39a42020098a5fa1.fontdata"]
+source_file="res://assets/fonts/VoxelMedium.ttf"
+dest_files=["res://.godot/imported/VoxelMedium.ttf-0f3041eaaf8623085af4b8bdf8e7e142.fontdata"]
 
 [params]
 

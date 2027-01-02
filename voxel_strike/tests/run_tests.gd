@@ -278,6 +278,14 @@ func _data() -> void:
 	check("набор качества меняет строки, ручная правка даёт «Своё»", hi and Settings.idx("preset") == 4)
 	Settings.put("preset", 1)
 	var missing := []
+	check("личный ID создан и верного вида", Settings._good_id(Settings.pid) and Settings._good_id(Settings.make_id()), Settings.pid)
+	var ids := {}
+	for i in 2000: ids[Settings.make_id()] = true
+	check("ID не повторяются на 2000 проб", ids.size() == 2000, str(ids.size()))
+	var was: String = Settings.pid
+	Settings.save()
+	Settings.load_file()
+	check("ID сохраняется между запусками", Settings.pid == was, Settings.pid)
 	for ch in "ЁЙЩёйщАЯQz0123456789×°%—«»": for f in ["head", "text", "medium"]: if not Ui.font(f).has_char(ch.unicode_at(0)): missing.append(ch + f)
 	check("шрифты содержат нужные знаки", missing.is_empty(), str(missing))
 

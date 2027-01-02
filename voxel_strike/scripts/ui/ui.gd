@@ -1,5 +1,5 @@
 class_name Ui
-## Единая тема по листу «Главная»: почти чёрный фон, тонкие рамки, синий акцент, узкий крупный шрифт.
+## Единая тема по листу «Главная»: почти чёрный фон, тонкие рамки, синий акцент, угловатый шрифт.
 const GRAPHITE := Color("0b0d14")
 const MILK := Color("f4f4f2")
 const GREY := Color("a7abb3")
@@ -13,10 +13,7 @@ static var _fonts: Dictionary = {}
 
 static func font(kind := "text") -> Font:
 	if not _fonts.has(kind):
-		var f := FontVariation.new()
-		f.base_font = load("res://assets/fonts/SofiaHead.ttf" if kind == "head" else "res://assets/fonts/GolosText.ttf")
-		if kind != "head": f.variation_opentype = {"wght": {"text": 400, "medium": 500}[kind]}
-		_fonts[kind] = f
+		_fonts[kind] = load("res://assets/fonts/%s.ttf" % {"head": "VoxelHead", "text": "VoxelText", "medium": "VoxelMedium"}[kind])      # Tektur, OFL
 	return _fonts[kind]
 
 static func box(c: Color, pad := 16, edge := EDGE) -> StepBox:
@@ -111,7 +108,7 @@ static func button(text: String, cb: Callable, primary := false, size := 20, hei
 		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, MILK)
 	b.pressed.connect(func() -> void:
 		Sfx.ui()
-		cb.call())
+		if cb.is_valid(): cb.call())
 	return b
 
 static func mark_selected(b: Button, on: bool) -> void:

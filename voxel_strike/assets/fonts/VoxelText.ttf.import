@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://c8l8aesb8td1u"
-path="res://.godot/imported/SofiaHead.ttf-75d5ab358c1d8daa803a749cdb17ced3.fontdata"
+uid="uid://cbd1x4nbrxys2"
+path="res://.godot/imported/VoxelText.ttf-a5504880c5c09a5c176da1a40cfecf89.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/SofiaHead.ttf"
-dest_files=["res://.godot/imported/SofiaHead.ttf-75d5ab358c1d8daa803a749cdb17ced3.fontdata"]
+source_file="res://assets/fonts/VoxelText.ttf"
+dest_files=["res://.godot/imported/VoxelText.ttf-a5504880c5c09a5c176da1a40cfecf89.fontdata"]
 
 [params]
 

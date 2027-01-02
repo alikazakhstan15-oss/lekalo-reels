@@ -36,6 +36,7 @@ var crosshairs: Array[Dictionary] = []
 var crosshair_id := 0
 var layouts: Dictionary = {}      ## ключ раскладки -> {кнопка: [x, y, масштаб, прозрачность]}
 var matches: Array = []           ## последние локальные матчи
+var pid := ""                     ## личный ID: создаётся один раз на этом телефоне
 var career := empty_career()
 var pending := {}                 ## незаконченный матч
 var nick := "KEDR"                ## позывной на этом телефоне, никуда не отправляется
@@ -47,6 +48,9 @@ func _ready() -> void:
 	for k: String in DEF: v[k] = DEF[k][0]
 	I18n.install()
 	load_file()
+	if not _good_id(pid):
+		pid = make_id()
+		save()
 	flush_match()
 	apply_all()
 
@@ -134,6 +138,7 @@ func save() -> void:
 	c.set_value("profile", "matches", matches)
 	c.set_value("profile", "nick", nick)
 	c.set_value("profile", "career", career)
+	c.set_value("profile", "id", pid)
 	c.set_value("profile", "pending", pending)
 	c.save(PATH)
 	_timer = 0.0
@@ -155,6 +160,7 @@ func load_file() -> void:
 	var pd: Variant = c.get_value("profile", "pending", {})
 	if pd is Dictionary: pending = pd
 	set_nick(str(c.get_value("profile", "nick", nick)))
+	pid = str(c.get_value("profile", "id", ""))
 	_timer = 0.0
 	if int(c.get_value("meta", "version", 1)) < VERSION:
 		v["lang"] = _safe("lang", c.get_value("settings", "lang", 0))
@@ -210,6 +216,17 @@ func reset_stats() -> void:
 	matches.clear()
 	pending = {}
 	save()
+
+## Десять случайных цифр вида VS-123-456-7890. Сервера нет, поэтому совпадение не исключено, но почти невероятно.
+static func make_id() -> String:
+	var b := Crypto.new().generate_random_bytes(8)
+	var n := 1000000000 + (b.decode_u64(0) & 0x7fffffffffffffff) % 9000000000
+	var t := str(n)
+	return "VS-%s-%s-%s" % [t.left(3), t.substr(3, 3), t.right(4)]
+
+static func _good_id(t: String) -> bool:
+	var r := RegEx.create_from_string("^VS-[1-9]\\d{2}-\\d{3}-\\d{4}$")
+	return r.search(t) != null
 
 func set_nick(t: String) -> void:
 	t = t.strip_edges().replace("\n", "").left(12)
