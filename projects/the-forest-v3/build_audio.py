@@ -17,11 +17,11 @@ a=load(K+'/mus/050.mp3',10,6);a/=np.abs(a).max();i=int(1.8*SR);n=int(4.5*SR);M[i
 a=load(K+'/mus/050.mp3',30,6);a/=np.abs(a).max();i=int(16.42*SR);n=min(len(a),N-i);M[i:i+n]+=a[:n]*.6
 def drone(t,d,g):
     q=T(d);x=lp(saw(hz(28),q)+saw(hz(28)*1.01,q)+saw(hz(34),q)*.5,240)*np.minimum(1,q/.3)*np.minimum(1,(d-q)/.1);add(M,t,x,g)
-drone(6.5,1.5,.3);drone(12.95,3.4,.26);st=60/172
+drone(6.5,1.5,.18);drone(12.95,3.4,.13);st=60/172
 for k in range(int((12.1-8.46)/st)):
     t=8.46+k*st;add(M,t,KK,.75);q=T(st*.9);add(M,t+st/2,np.tanh(5*lp(saw(hz(31+(k//4%3)),q),900))*np.exp(-q*7),.26)
     if k%2:add(M,t,lp(no(.1),7000)*np.exp(-T(.1)*40),.3)
-for t in(6.75,7.1,7.5,7.8):q=T(.25);add(X,t,np.sin(2*np.pi*48*q)*np.exp(-q*16),.6)
+for t in(6.75,7.1,7.5,7.8):q=T(.25);add(X,t,np.sin(2*np.pi*48*q)*np.exp(-q*16),.4)
 for t in(7.3,7.75):n_=no(.42);q=T(.42);add(X,t,(lp(n_,2600)-lp(n_,500))*np.sin(np.pi*q/.42)**2,.34)
 C={}
 def fx(i,t,g,dur=None):
