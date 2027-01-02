@@ -31,7 +31,7 @@ func _ready() -> void:
 	get_window().size = Vector2i(1600, 720)
 	# части для параллельного запуска: base, map, range; число — матч ботов с этим зерном; без аргументов — всё
 	var arg := OS.get_cmdline_user_args()
-	var parts := {"base": ["_weapons", "_rules", "_armory", "_data", "_physics", "_menu"], "map": ["_bots_map", "_sessions"], "range": ["_range", "_layout"]}
+	var parts := {"base": ["_weapons", "_rules", "_armory", "_data", "_physics", "_menu"], "map": ["_bots_map", "_sessions"], "range": ["_range", "_layout", "_profile"]}
 	var run: Array = []
 	if arg.is_empty(): for k: String in parts: run.append_array(parts[k])
 	else: run = parts.get(arg[0], ["_full_match"])
@@ -41,13 +41,16 @@ func _ready() -> void:
 
 func _weapons() -> void:
 	print("1-5. Оружие")
+	var n0 := 0
+	var bad_reload := []
 	var w := sim("shtrih")
 	w.press(Vector2(0.5, 0)); w.release()
 	var s := w.step(DT, ctx())
 	check("тап между шагами — один выстрел с направлением нажатия", s.size() == 1 and s[0].aim.x == 0.5)
 	idle(w, 1.0)
 	check("лишних выстрелов нет", w.mag == 11)
-	check("удержание «Штриха» не повторяет", hold(w, 1.0).size() == 1)
+	n0 = hold(w, 0.95).size()
+	check("пистолет стреляет зажатием: 6 выстрелов за 0,95 с", n0 == 6, str(n0))
 	w = sim("rif")
 	var n := hold(w, 0.95).size()
 	check("«Риф» 0,95 с: 10 выстрелов, остаток 20", n == 10 and w.mag == 20, "%d/%d" % [n, w.mag])
@@ -59,6 +62,20 @@ func _weapons() -> void:
 	n = 0
 	for i in 57: n += w.step(DT, ctx()).size()
 	check("два источника огня не удваивают темп", n == 10)
+	for id in WeaponData.ORDER:             # зажатый спуск во время перезарядки: после неё обычный темп
+		w = sim(id)
+		if not w.data.automatic: continue
+		w.mag = 1
+		var most := 0
+		var after := 0
+		w.press(Vector2.ZERO)
+		for i in roundi((w.data.reload_time + 1.0) / DT):
+			if w.mag == 0 and not w.reloading: w.start_reload()
+			var z := w.step(DT, ctx()).size()
+			most = maxi(most, z)
+			if w.clock > w.data.reload_time + w.data.interval: after += z
+		if most > 1 or after > ceili(1.0 / w.data.interval) + 2 or after < 3: bad_reload.append("%s %d %d" % [id, most, after])
+	check("зажатый огонь при перезарядке не выпускает магазин разом", bad_reload.is_empty(), str(bad_reload))
 	# рисунок отдачи
 	w = sim("rif"); w.spread_enabled = false
 	var shots := hold(w, 3.0)
@@ -499,6 +516,60 @@ func _range() -> void:
 	r.queue_free()
 	await steps(3)
 	check("после выхода время обычное", Engine.time_scale == 1.0)
+
+func _profile() -> void:
+	print("Профиль и учёт")
+	var keep := [Settings.career, Settings.matches, Settings.pending]
+	Settings.career = Settings.empty_career()
+	Settings.matches = []
+	Settings.pending = {}
+	var m := MatchArena.new()
+	m.match_seed = 3
+	add_child(m)
+	await steps(5)
+	for b: Node in m.bots.values(): b.process_mode = Node.PROCESS_MODE_DISABLED
+	if m._buy: m._buy.close()
+	m.rules.timer = 0.0
+	await steps(3)
+	var me := m.player
+	var foes := m.fighters.filter(func(f: Fighter) -> bool: return f.team != me.team)
+	var pal: Fighter = m.fighters.filter(func(f: Fighter) -> bool: return f.team == me.team and f != me)[0]
+	foes[0].take_damage(500, me, "shtrih", "head")
+	foes[1].take_damage(45, me, "shtrih", "body")
+	foes[1].take_damage(100, pal, "rif", "body")
+	foes[2].take_damage(100, me, "shtrih", "body")
+	var s: Dictionary = m.stats[me]
+	check("убийства, помощь, голова, урон без перебора", s.kills == 2 and s.assists == 1 and s.heads == 1 and s.damage == 245 and s.first == 1, str(s))
+	foes[3].take_damage(100, pal, "rif", "body")
+	foes[4].take_damage(100, pal, "rif", "body")
+	await steps(4)
+	check("раунд посчитан, черновик сохранён", s.rounds == 1 and s.k2 == 1 and s.kast == 1 and Settings.pending.get("kills", 0) == 2, str(s))
+	check("лучший раунда один", m.fighters.reduce(func(n: int, f: Fighter) -> int: return n + m.stats[f].mvp, 0) == 1)
+	me.take_damage(500, foes[0], "rif", "body")
+	m.queue_free()
+	await steps(3)
+	var a: Dictionary = Settings.career.all
+	check("выход из матча засчитан как прерванный", a.matches == 1 and a.left == 1 and a.kills == 2 and a.deaths == 1 and Settings.pending.is_empty(), str(a))
+	check("учёт по стволам", Settings.career.guns.shtrih.kills == 2 and Settings.career.guns.shtrih.heads == 1)
+	Settings.add_match({"won": 1, "kills": 10, "deaths": 4, "shots": 100, "hits": 30, "score": "4:1"})
+	check("К/Д за всё время", is_equal_approx(MatchStats.kd(Settings.career.all), 12.0 / 5.0) and Settings.career.all.wins == 1)
+	var r := MatchStats.rating({"rounds": 100, "kills": 68, "deaths": 68, "assists": 12, "damage": 7500, "kast": 70})
+	check("средний боец получает рейтинг около 1", absf(r - 1.0) < 0.08, str(r))
+	Settings.save()
+	Settings.load_file()
+	check("статистика переживает перезапуск", Settings.career.all.kills == 12 and Settings.matches.size() == 2)
+	var pg := ProfilePage.new()
+	add_child(pg)
+	for i in 3:
+		pg.show_tab(i)
+		await steps(2)
+	check("вкладки профиля строятся", pg._list.get_child_count() == 3, str(pg._list.get_child_count()))
+	pg.queue_free()
+	Settings.career = keep[0]
+	Settings.matches = keep[1]
+	Settings.pending = keep[2]
+	Settings.save()
+	await steps(2)
 
 func _layout() -> void:
 	print("Раскладка кнопок")

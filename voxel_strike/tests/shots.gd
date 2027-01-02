@@ -60,6 +60,51 @@ func _faces(m: Node) -> void:          # лица крупно, для свер�
 		await wait(3)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/face%d.png" % i)
+func _flat(_m: Node) -> void:
+	Settings.put("relief", 0)
+	await secs(0.1)
+func _deep(_m: Node) -> void:
+	Settings.put("relief", 3)
+	await secs(0.1)
+func _bare(m: Node) -> void:            # блоки вплотную, без интерфейса: плоско и с объёмом
+	m._world.layer.visible = false
+	m._world.rig.view.visible = false
+	var sp := [[Vector3(6, 0, 35), 1.2, -0.1], [Vector3(25, 0, 20), -2.0, -0.35], [Vector3(6, 0, 35), -2.2, -0.3]]
+	for i in sp.size():
+		await _view(m, sp[i][0], sp[i][1], sp[i][2])
+		for q: int in [0, 3]:
+			Settings.put("relief", q)
+			await wait(4)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/bare%d_%d.png" % [i, q])
+## Только для снимка: выдуманные матчи живут в памяти и не сохраняются.
+func _fakestats(_m: Node) -> void:
+	Settings.career = Settings.empty_career()
+	Settings.matches = []
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for i in 17:
+		var k := r.randi_range(2, 16)
+		var x := {"won": r.randi() % 2, "score": "4:%d" % (r.randi() % 4), "date": "%02d.01" % (i + 1), "full": true, "kills": k, "deaths": r.randi_range(2, 9), "assists": r.randi() % 5, "heads": k / 3, "damage": k * 95, "shots": k * 14, "hits": k * 4, "rounds": 6, "kast": 4, "mvp": r.randi() % 3, "first": r.randi() % 2, "plants": r.randi() % 2, "k2": 1, "time": 480, "guns": {"rif": {"kills": k / 2, "heads": k / 4, "shots": k * 8, "hits": k * 2, "damage": k * 50}, "deagle": {"kills": k - k / 2, "heads": k / 5, "shots": k * 6, "hits": k * 2, "damage": k * 45}}}
+		Settings.matches.push_front(x)
+		Settings._add_career(x)
+func _profile1(m: Node) -> void:
+	m._ui._pages["ПРОФИЛЬ"].show_tab(1)
+	await secs(0.1)
+func _profile2(m: Node) -> void:
+	m._ui._pages["ПРОФИЛЬ"].show_tab(2)
+	await secs(0.1)
+func _newguns(m: Node) -> void:
+	m._world.layer.visible = false
+	for id: String in ["glock", "p250", "fiveseven", "tec9", "cz75", "deagle", "aug", "sg553", "ssg08"]:
+		m._world.take(id)
+		await secs(1.4)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/g_%s.png" % id)
+	m._world.layer.visible = true
+func _score(m: Node) -> void:
+	m._world._board.visible = true
+	await secs(0.2)
 func _mapcard(m: Node) -> void:
 	m._clear()
 	var map: Node3D = load("res://scenes/maps/breakwater.scn").instantiate()

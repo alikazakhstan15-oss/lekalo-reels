@@ -11,13 +11,15 @@ static func table(ci: Control, arena: MatchArena, o: Vector2, w: float) -> void:
 	var y := o.y + 30
 	for t: int in [arena.player.team, 1 - arena.player.team]:
 		Ui.text(ci, Vector2(o.x + 20, y), ci.tr("Наша команда") if t == arena.player.team else ci.tr("Соперники"), 20, arena.hud.team_color(t))
-		for c: Array in [["Выбил", 420], ["Выбыл", 540], ["Точность", 690]]: Ui.text(ci, Vector2(o.x + c[1], y), ci.tr(c[0]), 15, Ui.GREY, HORIZONTAL_ALIGNMENT_RIGHT)
+		var cols := [["У", 330], ["С", 380], ["П", 430], ["В голову", 515], ["Урон/р", 595], ["Рейтинг", 675], ["Лучший", 745]]
+		for c: Array in cols: Ui.text(ci, Vector2(o.x + c[1], y), ci.tr(c[0]), 14, Ui.GREY, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 32
 		for f in arena.fighters:
 			if f.team != t: continue
 			var s: Dictionary = arena.stats[f]
 			var col := Ui.AMBER if f == arena.player else (Ui.MILK if f.alive else Color("7b8b94"))
 			Ui.text(ci, Vector2(o.x + 20, y), f.display_name, 19, col)
-			for c: Array in [[str(s.kills), 420], [str(s.deaths), 540], ["%d%%" % (100 * s.hits / maxi(s.shots, 1)), 690]]: Ui.text(ci, Vector2(o.x + c[1], y), c[0], 19, col, HORIZONTAL_ALIGNMENT_RIGHT)
+			var v := [str(s.kills), str(s.deaths), str(s.assists), "%d%%" % MatchStats.share(s.heads, s.kills) if s.kills > 0 else "—", str(roundi(MatchStats.per_round(s, "damage"))) if s.rounds > 0 else "—", "%.2f" % MatchStats.rating(s) if s.rounds > 0 else "—", "★%d" % s.mvp if s.mvp > 0 else ""]
+			for k in v.size(): Ui.text(ci, Vector2(o.x + cols[k][1], y), v[k], 18, col, HORIZONTAL_ALIGNMENT_RIGHT)
 			y += 30
 		y += 14

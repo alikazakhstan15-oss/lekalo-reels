@@ -103,7 +103,7 @@ func give(id: String) -> WeaponSim:
 	var d := WeaponData.get_by_id(id)
 	_seed += 7919
 	var w := WeaponSim.new(d, _seed)
-	var i := 1 if d.price == 0 else 0
+	var i := 1 if d.is_pistol() else 0
 	weapons[i] = w
 	slot = i
 	for o in weapons:
@@ -317,6 +317,7 @@ func take_damage(amount: int, from: Fighter, weapon_id: String, zone: String) ->
 	if head_only and zone != "head": amount = 0
 	last_attacker = from
 	var info := {"amount": amount, "from": from, "weapon": weapon_id, "zone": zone, "victim": self}
+	info["real"] = mini(amount, health) if not invulnerable else 0      # сколько здоровья снято на деле
 	if not invulnerable: health = maxi(0, health - amount)
 	damaged.emit(info)
 	if health <= 0: eliminate(info)

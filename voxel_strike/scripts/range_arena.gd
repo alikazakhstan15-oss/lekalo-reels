@@ -246,7 +246,7 @@ func _build_pads() -> void:
 	var z := 9.95
 	for i in WeaponData.ORDER.size():                 # оружейная стена слева от щита (если смотреть на него)
 		var id := WeaponData.ORDER[i]
-		_pad(Vector3(16.3 - (i % 5) * 1.85, 4.2 - (i / 5) * 1.2, z), Vector2(1.7, 1.05), "gun:" + id, WeaponData.get_by_id(id).title, WeaponModels.icon(id))
+		_pad(Vector3(17.1 - (i % 7) * 1.5, 4.45 - (i / 7) * 1.1, z), Vector2(1.4, 1.0), "gun:" + id, WeaponData.get_by_id(id).title, WeaponModels.icon(id))
 	_label("ОРУЖИЕ — ВЫСТРЕЛИ В КНОПКУ", 60, Vector3(12.6, 5.3, 9.96), 0.007)
 	for i in OPTIONS.size(): _pad(Vector3(-9.6 - (i % 2) * 3.7, 4.3 - (i / 2) * 0.95, z), Vector2(3.5, 0.8), "opt:" + OPTIONS[i][0], OPTIONS[i][1])
 	_pad(Vector3(-11.45, 0.5, z), Vector2(7.2, 0.7), "clear", "СБРОСИТЬ СЧЁТ И СЛЕДЫ")
@@ -401,13 +401,13 @@ func open_room() -> void:
 	for id in WeaponData.ORDER:
 		var b := Ui.button("", func() -> void:
 			take(id)
-			_mark_room(), false, 18, 96)
+			_mark_room(), false, 18, 82)
 		b.custom_minimum_size.x = 142
 		b.draw.connect(func() -> void:
 			var tx := WeaponModels.icon(id)
-			var k := minf(112.0 / tx.get_width(), 44.0 / tx.get_height())
-			b.draw_texture_rect(tx, Rect2(Vector2(b.size.x * 0.5, 36) - tx.get_size() * k * 0.5, tx.get_size() * k), false)
-			Ui.text(b, Vector2(b.size.x * 0.5, 84), tr(WeaponData.get_by_id(id).title), 21, Ui.MILK, HORIZONTAL_ALIGNMENT_CENTER, -1, "head"))
+			var k := minf(108.0 / tx.get_width(), 38.0 / tx.get_height())
+			b.draw_texture_rect(tx, Rect2(Vector2(b.size.x * 0.5, 30) - tx.get_size() * k * 0.5, tx.get_size() * k), false)
+			Ui.text(b, Vector2(b.size.x * 0.5, 73), tr(WeaponData.get_by_id(id).title), 21, Ui.MILK, HORIZONTAL_ALIGNMENT_CENTER, -1, "head"))
 		g.add_child(b)
 		_chips["gun:" + id] = b
 	var g2 := GridContainer.new()

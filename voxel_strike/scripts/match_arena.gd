@@ -10,6 +10,13 @@ const PHASE_LABEL: Array[String] = ["Подготовка", "Активная ф
 var rules := MatchRules.new()
 var loadouts: Dictionary = {}
 var stats: Dictionary = {}
+var book: Dictionary = {}          ## боец -> MatchStats
+var _hurt: Dictionary = {}         ## жертва -> {кто: урон} в этом раунде
+var _deaths: Array[Dictionary] = []
+var _first := false
+var _hero: Fighter                 ## кто запустил или прервал передачу
+var _saved := false
+var _clock := 0.0                  ## секунд с начала матча
 var bots: Dictionary = {}
 var spectator_only := false        ## проверка: два состава ботов
 var difficulty := 1
@@ -50,10 +57,9 @@ func _ready() -> void:
 		var f := add_fighter(team, nick, not is_player, 100 + i * 31 + match_seed)
 		f.is_bot = not is_player
 		loadouts[f] = Loadout.new()
-		stats[f] = {"kills": 0, "deaths": 0, "shots": 0, "hits": 0}
-		f.fired.connect(func(_s: Dictionary, h: Dictionary) -> void:
-			stats[f].shots += 1
-			if h.kind == "fighter": stats[f].hits += 1)
+		book[f] = MatchStats.new()
+		stats[f] = book[f].d
+		f.fired.connect(func(_s: Dictionary, h: Dictionary) -> void: book[f].shot(f.weapon().data.id, h.kind == "fighter"))
 		if not is_player:
 			var b := Bot.new()
 			add_child(b)
@@ -132,6 +138,11 @@ func _begin_round() -> void:
 	plan = "A" if _rng.randf() < 0.5 else "B"
 	module_term = ""
 	use_t.clear()
+	for f in fighters: book[f].begin_round()
+	_hurt.clear()
+	_deaths.clear()
+	_first = false
+	_hero = null
 	_contacts = [{}, {}]
 	_holder = -1
 	for s in screens: (s.node as Node).queue_free()
@@ -168,7 +179,7 @@ func _begin_round() -> void:
 func equip(f: Fighter) -> void:
 	var l: Loadout = loadouts[f]
 	f.weapons[0] = null
-	f.give("shtrih")
+	f.give(l.pistol)
 	if l.primary != "": f.give(l.primary)
 
 func try_buy(item: String) -> bool:
@@ -195,6 +206,7 @@ func _on_phase(p: int) -> void:
 				Sfx.play("planted", -4.0 + Settings.db("vol_uplink"))
 
 func _on_round_end(team: int, reason: String) -> void:
+	_tally_round(team, reason)
 	use_t.clear()
 	for f in fighters: loadouts[f].earn(rules.award(f.team))
 	if spectator_only: return
@@ -213,9 +225,7 @@ func _on_match_end(team: int) -> void:
 	_minimap.visible = false
 	crosshair.process_mode = Node.PROCESS_MODE_DISABLED
 	crosshair.visible = false
-	var s: Dictionary = stats[player]
-	var d := Time.get_date_dict_from_system()
-	Settings.add_match({"date": "%02d.%02d" % [d.day, d.month], "won": 2 if team < 0 else (1 if team == player.team else 0), "score": "%d:%d" % [rules.score[player.team], rules.score[1 - player.team]], "kills": s.kills, "deaths": s.deaths, "shots": s.shots, "hits": s.hits})
+	_report(2 if team < 0 else (1 if team == player.team else 0))
 	var r := ResultsPanel.new()
 	r.arena = self
 	ui_root().add_child(r)
@@ -230,12 +240,66 @@ func alive_counts() -> Array[int]:
 func _on_died(info: Dictionary) -> void:
 	super(info)
 	var v: Fighter = info.victim
-	stats[v].deaths += 1
-	if info.from: stats[info.from].kills += 1
+	_count_death(v, info)
 	if info.from: hud.add_feed(info.from.display_name, info.from.team, info.weapon, v.display_name, v.team, info.zone == "head")
 	if v == carrier: _drop_module()
 	use_t.erase(v)
 	if v == player or v == rig.spectate: _next_spectate()
+
+func _on_damaged(info: Dictionary) -> void:
+	super(info)
+	if info.from == null or info.from == info.victim: return
+	book[info.from].dealt(info.weapon, info.real)
+	var h: Dictionary = _hurt.get_or_add(info.victim, {})
+	h[info.from] = h.get(info.from, 0) + info.real
+
+func _count_death(v: Fighter, info: Dictionary) -> void:
+	stats[v].deaths += 1
+	book[v].r_dead = true
+	var who: Fighter = info.from
+	for f: Fighter in _hurt.get(v, {}):
+		if f != who and _hurt[v][f] >= MatchStats.ASSIST_DAMAGE:
+			stats[f].assists += 1
+			book[f].r_good = true
+	var now := int(_clock * 1000.0)
+	if who and who != v:
+		book[who].killed(info.weapon, info.zone == "head")
+		if not _first: stats[who].first += 1
+		_first = true
+		for x in _deaths:          # размен: выбитый только что успел кого-то убить
+			if x.by == v and now - x.t <= MatchStats.TRADE_TIME * 1000.0: book[x.who].r_good = true
+	_deaths.append({"who": v, "by": who, "t": now})
+
+## Лучший боец раунда: запустивший или прервавший передачу, иначе больше всех убийств и урона у победителей.
+func _tally_round(team: int, reason: String) -> void:
+	for f in fighters: book[f].end_round()
+	if team < 0: return
+	var best: Fighter = _hero if _hero and _hero.team == team and reason in ["Передача завершена", "Передача прервана"] else null
+	if best == null:
+		for f in fighters:
+			if f.team == team and (best == null or book[f].r_kills * 1000 + book[f].r_damage > book[best].r_kills * 1000 + book[best].r_damage): best = f
+	stats[best].mvp += 1
+	if not spectator_only: _report(3)
+
+## Итог для профиля. won: 0 поражение, 1 победа, 2 ничья, 3 матч прерван.
+func _report(won: int) -> void:
+	if spectator_only or _saved: return
+	var t := Time.get_datetime_dict_from_system()
+	var m: Dictionary = stats[player].duplicate()
+	m.merge({"date": "%02d.%02d" % [t.day, t.month], "won": won, "score": "%d:%d" % [rules.score[player.team], rules.score[1 - player.team]], "guns": book[player].guns.duplicate(true), "map": "Волнорез", "full": true}, true)
+	m.time = roundi(_clock)
+	if won == 3: Settings.hold_match(m)       # черновик: если игру закроют, матч не пропадёт
+	else:
+		_saved = true
+		Settings.add_match(m)
+
+## Выход посреди матча: сыгранное засчитывается, исход — «Прерван».
+func _exit_tree() -> void:
+	if spectator_only or _saved or player == null: return
+	if stats[player].rounds + stats[player].kills + stats[player].deaths == 0: return
+	_report(3)
+	Settings.flush_match()
+	_saved = true
 
 func _next_spectate() -> void:
 	if spectator_only: return
@@ -276,16 +340,22 @@ func _interact(dt: float) -> void:
 		use_t[f] = u
 		if what == "plant" and u.t >= MatchRules.PLANT_TIME:
 			module_term = in_terminal(f)
-			if rules.activate_uplink(): carrier = null
+			if rules.activate_uplink():
+				carrier = null
+				stats[f].plants += 1
+				_hero = f
 			use_t.clear()
 			return
 		if what == "defuse" and u.t >= MatchRules.DEFUSE_TIME:
+			_hero = f
+			stats[f].defuses += 1
 			rules.disable_uplink()
 			use_t.clear()
 			return
 
 func _physics_process(dt: float) -> void:
 	if rules.phase == MatchRules.Phase.OVER: return
+	_clock += dt
 	_interact(dt)
 	if rules.phase == MatchRules.Phase.ACTIVE and carrier == null and not rules.final_round:
 		for f in fighters:

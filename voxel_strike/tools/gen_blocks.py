@@ -15,6 +15,12 @@ def noise(cx,cy=None,oct=3,n=M):                                   # бесшо�
 def pal(v,cols): c=np.array([hx(x) for x in cols]); return c[np.clip((v*len(c)).astype(int),0,len(c)-1)]
 def mosaic(cols,low=5,rnd=.45): return up(pal(np.clip(noise(low,oct=3)*(1-rnd)+R.random((M,M))*rnd,0,.999),cols)).astype(float)
 def put(c,mask,col): return np.where(mask[...,None],col,c)
+RR=np.random.default_rng(77)                                       # свой генератор, чтобы рисунок текстур не менялся
+def relief(name,h,cube=.30):                                       # RG — наклон грани, B — высота для рельефа в шейдере
+    h=h.astype(float); lo,hi=h.min(),h.max(); g=(h-lo)/max(hi-lo,1e-6); n=h.shape[0]; j=h<=lo+.01
+    r=np.repeat(np.repeat(np.round(RR.random((n//P,n//P))*3)/3,P,0),P,1); g=np.where(j&(hi>lo),0,g*(1-cube)+r*cube)
+    dx=np.roll(g,-1,1)-np.roll(g,1,1); dy=np.roll(g,-1,0)-np.roll(g,1,0); v=np.stack([-dx*1.5,-dy*1.5,np.ones_like(g)],-1); v/=np.linalg.norm(v,axis=-1,keepdims=True)
+    Image.fromarray(np.clip(np.stack([v[...,0]*.5+.5,v[...,1]*.5+.5,g],-1)*255+.5,0,255).astype(np.uint8)).save(T+name+'_r.png',optimize=True)
 def finish(name,c,h,grid=.10,edge=1.,deep=4,gain=1.):
     g=np.ones((N,N)); g[(Y%P==0)|(X%P==0)]=1-grid; g[(Y%P==1)|(X%P==1)]*=1+grid*.45
     l=np.ones((N,N)); u=lambda k,a: np.roll(h,k,a)
@@ -23,6 +29,7 @@ def finish(name,c,h,grid=.10,edge=1.,deep=4,gain=1.):
     l*=np.where(h>u(1,1),1+.16*edge,1)*np.where(h>u(-1,1),1-.20*edge,1)
     for k in range(1,deep+1): l*=np.where(h<u(k,0),1-.40*edge*(1-k/(deep+1)),1)                # тень сверху
     for k in(1,2): l*=np.where(h<u(k,1),1-.16*edge,1)
+    if name not in('water','wall_dark','cloth','rope'): relief(name,h,.18 if name in('metal','corrugated','roof') else .30)
     c=np.clip(c*(g*np.clip(l,.34,1.5))[...,None]*gain,0,255); Image.fromarray(c.astype(np.uint8)).save(T+name+'.png',optimize=True)
 def stones(rows,wmin,wmax,gap=2,cut=.3):                           # неровная кладка по кубикам: номер камня и высота
     ids=np.zeros((M,M),int); y=0; k=1
@@ -84,5 +91,5 @@ v=np.clip(.6*noise(4,10,3)+.4*noise(8,32,1),0,.999); finish('water',up(pal(v,['1
 im=Image.open(H0+'/concept/materials.png').convert('RGB')
 def face(name,i,side,gain):
     x,y=[186,478,771,1072][i%4],[99,370,645,922][i//4]; h=113; q=[(x-h,y+54),(x,y+108),(x,y+246),(x-h+2,y+190)] if side=='L' else [(x,y+108),(x+h,y+54),(x+h-2,y+190),(x,y+246)]
-    a=im.transform((N//2,N//2),Image.QUAD,[c for p in(q[0],q[3],q[2],q[1]) for c in p],Image.BICUBIC); Image.fromarray(np.clip(np.array(a,float)*gain+4,0,255).astype(np.uint8)).save(T+name+'.png')
+    a=im.transform((N//2,N//2),Image.QUAD,[c for p in(q[0],q[3],q[2],q[1]) for c in p],Image.BICUBIC); Image.fromarray(np.clip(np.array(a,float)*gain+4,0,255).astype(np.uint8)).save(T+name+'.png'); q=np.array(a.convert('L'),float); q=sum(np.roll(q,(i,j),(0,1)) for i in range(-2,3) for j in range(-2,3))/25; q=np.round(q.argsort(None).argsort().reshape(q.shape)/q.size*2); relief(name,q,.0)
 face('crate',7,'R',1.45); face('shutter',5,'L',1.2)

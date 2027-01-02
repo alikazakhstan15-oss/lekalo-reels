@@ -182,7 +182,7 @@ func animate(dt: float, world_vel: Vector3, yaw: float, pitch: float, crouch: fl
 		return
 	# оружие держится у плеча и следует взгляду, кисти — точкам хвата
 	var gb := up * Basis(Vector3.RIGHT, pitch + _kick * 0.05 - _air * 0.12)
-	var short := gun_id == "shtrih"
+	var short := WeaponData.get_by_id(gun_id).is_pistol()
 	var gp := tp + tb * Vector3(0, 0.37, 0) + gb * (Vector3(0.1, -0.03, -0.42) if short else Vector3(0.13, -0.06, -0.26)) + gb * Vector3(0, 0, _kick * 0.04)
 	var lo := 0.0
 	if reload_t >= 0.0: lo = sin(clampf(reload_t, 0.0, 1.0) * PI)

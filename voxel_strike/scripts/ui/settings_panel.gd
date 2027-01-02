@@ -2,7 +2,7 @@ class_name SettingsPanel extends Control
 ## Настройки: вкладки сверху, под ними разделы, строки «название — значение», сброс внизу. Меняется сразу.
 signal closed
 const TABS := {
-	"Видео": [["Изображение", ["brightness", "boost"]], ["Дополнительно", ["preset", "res_scale", "msaa", "shadows", "particles", "fps", "vsync", "auto_quality"]]],
+	"Видео": [["Изображение", ["brightness", "boost"]], ["Дополнительно", ["preset", "res_scale", "msaa", "shadows", "relief", "particles", "fps", "vsync", "auto_quality"]]],
 	"Звук": [["Звук", ["vol_master", "vol_sfx", "vol_ambient", "vol_ui"]], ["Раунд", ["vol_start", "vol_end", "vol_uplink", "vol_ten"]]],
 	"Игра": [
 		["Игра", ["lang", "difficulty"]],

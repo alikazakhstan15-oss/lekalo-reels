@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ssg08"
+title = "SSG 08"
+kind = "Точное"
+price = 1700
+automatic = false
+magazine = 10
+reserve = 20
+interval = 1.25
+damage = 74.8
+head_mult = 4.0
+leg_mult = 0.88
+range_mod = 0.98
+reload_time = 3.7
+reload_commit = 2.41
+deploy_time = 1.1
+max_speed = Vector2(230, 230)
+kick_back = 0.08
+kick_up = 4.5
+kick_in = 0.035
+kick_out = 0.11
+scope_fov = 30.5
+scope_fov2 = 11.0
+unzoom_after_shot = true
+recoil_seed = 223
+recoil_angle_var = 70.0
+recoil_mag = Vector2(30, 30)
+spread = Vector2(0.0006, 0.0006)
+inacc_stand = Vector2(0.0317, 0.003)
+inacc_crouch = Vector2(0.02378, 0.0028)
+inacc_move = 0.03
+inacc_jump = 0.05
+inacc_land = 0.0002
+inacc_fire = 0.0035
+recovery = Vector2(0.142, 0.0558)
+recovery_final = Vector2(0.192, 0.075)

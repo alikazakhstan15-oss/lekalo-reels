@@ -71,10 +71,12 @@ func _ready() -> void:
 	_pages["ИГРАТЬ"] = _play_page(l)
 	_pages["АРСЕНАЛ"] = ArsenalPage.new()
 	(_pages["АРСЕНАЛ"] as ArsenalPage).menu = self
-	_pages["ПРОФИЛЬ"] = _profile_page(l, r)
+	_pages["ПРОФИЛЬ"] = ProfilePage.new()
+	(_pages["ПРОФИЛЬ"] as ProfilePage).nick_changed.connect(func() -> void: _nick.text = Settings.nick)
 	for p: Control in _pages.values():
 		p.visible = false
 		add_child(p)
+	move_child(_pages["ПРОФИЛЬ"], _touch.get_index() + 1)      # затемнение профиля не ложится на верхнюю панель
 	show_page("ИГРАТЬ")
 
 func open_settings() -> void:
@@ -168,53 +170,6 @@ func _play_page(l: float) -> Control:
 	at.call(map, 0, 469, 351, 197)
 	return p
 
-func _profile_page(l: float, r: float) -> Control:
-	var p := PanelContainer.new()
-	p.set_anchors_preset(PRESET_LEFT_WIDE)
-	p.offset_left = l
-	p.offset_right = 760
-	p.offset_top = 112
-	p.offset_bottom = -32
-	var v := Ui.vbox(10)
-	p.add_child(v)
-	v.add_child(Ui.label("ПРОФИЛЬ", 54, Ui.MILK, "head"))
-	var row := Ui.hbox(12)
-	v.add_child(row)
-	var nl := Ui.label("Позывной", 20, Ui.GREY)
-	nl.size_flags_vertical = SIZE_SHRINK_CENTER
-	row.add_child(nl)
-	var ed := LineEdit.new()
-	ed.text = Settings.nick
-	ed.max_length = 12
-	ed.custom_minimum_size = Vector2(240, 48)
-	ed.add_theme_font_size_override("font_size", 22)
-	ed.text_changed.connect(func(t: String) -> void:
-		Settings.set_nick(t)
-		_nick.text = Settings.nick)
-	ed.text_submitted.connect(func(_t: String) -> void: ed.release_focus())
-	row.add_child(ed)
-	var ms: Array = Settings.matches
-	if ms.is_empty():
-		v.add_child(Ui.label("Сыгранных матчей пока нет", 20, Ui.GREY))
-		return p
-	var shots := 0
-	var hits := 0
-	var wins := 0
-	for m: Dictionary in ms:
-		shots += int(m.get("shots", 0))
-		hits += int(m.get("hits", 0))
-		if m.get("won", 0) == 1: wins += 1
-	v.add_child(Ui.label(tr("Матчей: %d   Побед: %d   Точность: %d%%") % [ms.size(), wins, 100 * hits / maxi(shots, 1)], 20, Ui.TEAL, "medium"))
-	var sc := ScrollContainer.new()
-	sc.size_flags_vertical = SIZE_EXPAND_FILL
-	v.add_child(sc)
-	var list := Ui.vbox(6)
-	sc.add_child(list)
-	for m: Dictionary in ms:
-		var res: String = tr(["Поражение", "Победа", "Ничья"][clampi(int(m.get("won", 0)), 0, 2)])
-		list.add_child(Ui.label("%s   %s   %s   %d / %d   %d%%" % [m.get("date", ""), res, m.get("score", ""), int(m.get("kills", 0)), int(m.get("deaths", 0)), 100 * int(m.get("hits", 0)) / maxi(int(m.get("shots", 0)), 1)], 19))
-	return p
-
 func show_page(n: String) -> void:
 	if n == _page: return
 	_page = n
@@ -224,7 +179,7 @@ func show_page(n: String) -> void:
 		for st: String in ["normal", "hover", "pressed", "hover_pressed"]: _tabs[k].add_theme_stylebox_override(st, sb)
 		for c: String in ["font_color", "font_hover_color", "font_pressed_color"]: _tabs[k].add_theme_color_override(c, Ui.MILK if k == n else Color("a9acb2"))
 	for k: String in _pages: _pages[k].visible = k == n
-	_touch.visible = n != "АРСЕНАЛ"
+	_touch.visible = n == "ИГРАТЬ"
 	if _tw: _tw.kill()
 	var p: Control = _pages[n]
 	p.modulate.a = 0.0

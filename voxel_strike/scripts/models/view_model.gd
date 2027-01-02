@@ -148,7 +148,7 @@ func update(dt: float, speed: float, airborne: bool, wall_dist: float, scope: fl
 	_kick.rotation_degrees = Vector3(_data.kick_up * _kick_now, _kick_side * 0.25 * _kick_now, _kick_side * 0.8 * _kick_now)
 	_bolt_t += dt
 	var bt := clampf(_bolt_t / 0.085, 0.0, 1.0)
-	_bolt_mesh.position.z = (bt / 0.35 if bt < 0.35 else 1.0 - (bt - 0.35) / 0.65) * (0.03 if id == "shtrih" else 0.05)
+	_bolt_mesh.position.z = (bt / 0.35 if bt < 0.35 else 1.0 - (bt - 0.35) / 0.65) * (0.03 if WeaponData.get_by_id(id).is_pistol() else 0.05)
 	_flash_t -= dt
 	if _flash_t <= 0.0: _flash.visible = false
 	# дыхание 4 с, шаг, приземление, инерция взгляда

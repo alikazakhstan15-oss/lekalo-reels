@@ -24,19 +24,22 @@ const DEF := {
 	"show_fps": [0, ["Никогда", "При плохих условиях", "Всегда"]], "fps_poor": [25.0, 1.0, 100.0, 1.0],
 	# видео
 	"brightness": [2.2, 1.0, 4.0, 0.05], "boost": [true], "preset": [1, ["Низкое", "Среднее", "Высокое", "Очень высокое", "Своё"]],
-	"res_scale": [0.85, 0.5, 1.0, 0.05], "shadows": [1, ["Выкл.", "Низкое", "Среднее", "Высокое"]], "msaa": [0, ["Нет", "2X MSAA", "4X MSAA", "8X MSAA"]], "particles": [1, ["Низкое", "Среднее", "Высокое"]],
+	"res_scale": [0.85, 0.5, 1.0, 0.05], "shadows": [1, ["Выкл.", "Низкое", "Среднее", "Высокое"]], "msaa": [0, ["Нет", "2X MSAA", "4X MSAA", "8X MSAA"]], "particles": [1, ["Низкое", "Среднее", "Высокое"]], "relief": [2, ["Выкл.", "Только свет", "Объём", "Объём, высокое"]],
 	"fps": [1, ["30", "60", "90", "120", "Без предела"]], "vsync": [false], "auto_quality": [true],
 	# звук
 	"vol_master": [0.9, 0.0, 1.0, 0.01], "vol_sfx": [1.0, 0.0, 1.0, 0.01], "vol_ambient": [0.5, 0.0, 1.0, 0.01], "vol_ui": [0.6, 0.0, 1.0, 0.01],
 	"vol_start": [1.0, 0.0, 1.0, 0.01], "vol_end": [1.0, 0.0, 1.0, 0.01], "vol_uplink": [1.0, 0.0, 1.0, 0.01], "vol_ten": [1.0, 0.0, 1.0, 0.01]}
-const PRESETS := [{"res_scale": 0.7, "shadows": 0, "msaa": 0, "particles": 0}, {"res_scale": 0.85, "shadows": 1, "msaa": 0, "particles": 1}, {"res_scale": 1.0, "shadows": 2, "msaa": 1, "particles": 2}, {"res_scale": 1.0, "shadows": 3, "msaa": 2, "particles": 2}]
+const PRESETS := [{"res_scale": 0.7, "shadows": 0, "msaa": 0, "particles": 0, "relief": 1}, {"res_scale": 0.85, "shadows": 1, "msaa": 0, "particles": 1, "relief": 2}, {"res_scale": 1.0, "shadows": 2, "msaa": 1, "particles": 2, "relief": 3}, {"res_scale": 1.0, "shadows": 3, "msaa": 2, "particles": 2, "relief": 3}]
 const VM_PRESETS := [{"vm_fov": 60.0, "vm_x": 1.0, "vm_y": 1.0, "vm_z": -1.0}, {"vm_fov": 68.0, "vm_x": 2.5, "vm_y": 0.0, "vm_z": -1.5}]
 var v: Dictionary = {}
 var crosshairs: Array[Dictionary] = []
 var crosshair_id := 0
 var layouts: Dictionary = {}      ## ключ раскладки -> {кнопка: [x, y, масштаб, прозрачность]}
 var matches: Array = []           ## последние локальные матчи
+var career := empty_career()
+var pending := {}                 ## незаконченный матч
 var nick := "KEDR"                ## позывной на этом телефоне, никуда не отправляется
+var relief_now := 2               ## действующий уровень: автоснижение может его уменьшить
 var _timer := 0.0
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _ready() -> void:
 	for k: String in DEF: v[k] = DEF[k][0]
 	I18n.install()
 	load_file()
+	flush_match()
 	apply_all()
 
 func num(k: String) -> float: return float(v[k])
@@ -129,6 +133,8 @@ func save() -> void:
 	c.set_value("hud", "layouts", layouts)
 	c.set_value("profile", "matches", matches)
 	c.set_value("profile", "nick", nick)
+	c.set_value("profile", "career", career)
+	c.set_value("profile", "pending", pending)
 	c.save(PATH)
 	_timer = 0.0
 
@@ -137,7 +143,17 @@ func load_file() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) != OK: return
 	var m: Variant = c.get_value("profile", "matches", [])
-	if m is Array: matches = m
+	if m is Array: matches = m.filter(func(x: Variant) -> bool: return x is Dictionary)
+	var cr: Variant = c.get_value("profile", "career", null)
+	if cr is Dictionary and cr.get("all") is Dictionary and cr.get("full") is Dictionary and cr.get("guns") is Dictionary:
+		career = empty_career()
+		career.all.merge(cr.all, true)
+		career.full = cr.full
+		career.guns = cr.guns
+	else:                                # матчи до 0.7.0 входят в общий счёт
+		for i in range(matches.size() - 1, -1, -1): _add_career(matches[i])
+	var pd: Variant = c.get_value("profile", "pending", {})
+	if pd is Dictionary: pending = pd
 	set_nick(str(c.get_value("profile", "nick", nick)))
 	_timer = 0.0
 	if int(c.get_value("meta", "version", 1)) < VERSION:
@@ -155,9 +171,44 @@ func load_file() -> void:
 	var h: Variant = c.get_value("hud", "layouts", {})
 	if h is Dictionary: layouts = h
 
+## Статистика за всё время: all — счёт по всем матчам, full — матчи с подробным учётом, guns — по стволам.
+static func empty_career() -> Dictionary:
+	return {"all": {"matches": 0, "wins": 0, "losses": 0, "draws": 0, "left": 0, "kills": 0, "deaths": 0, "shots": 0, "hits": 0, "best": 0, "streak": 0, "top_streak": 0}, "full": {}, "guns": {}}
+
 func add_match(m: Dictionary) -> void:
+	pending = {}
 	matches.push_front(m)
-	if matches.size() > 12: matches.resize(12)
+	if matches.size() > 30: matches.resize(30)
+	_add_career(m)
+	save()
+
+func _add_career(m: Dictionary) -> void:
+	var a: Dictionary = career.all
+	var won := int(m.get("won", 0))
+	a.matches += 1
+	a[["losses", "wins", "draws", "left"][clampi(won, 0, 3)]] += 1
+	for k: String in ["kills", "deaths", "shots", "hits"]: a[k] += int(m.get(k, 0))
+	a.best = maxi(a.best, int(m.get("kills", 0)))
+	a.streak = a.streak + 1 if won == 1 else 0
+	a.top_streak = maxi(a.top_streak, a.streak)
+	if not m.get("full", false): return
+	for k in MatchStats.SUMS: career.full[k] = int(career.full.get(k, 0)) + int(m.get(k, 0))
+	for g: String in m.get("guns", {}):
+		var t: Dictionary = career.guns.get_or_add(g, {})
+		for k: String in m.guns[g]: t[k] = int(t.get(k, 0)) + int(m.guns[g][k])
+
+## Черновик идущего матча: сохраняется после каждого раунда.
+func hold_match(m: Dictionary) -> void:
+	pending = m
+	save()
+
+func flush_match() -> void:
+	if not pending.is_empty(): add_match(pending)
+
+func reset_stats() -> void:
+	career = empty_career()
+	matches.clear()
+	pending = {}
 	save()
 
 func set_nick(t: String) -> void:
@@ -166,7 +217,7 @@ func set_nick(t: String) -> void:
 	_timer = 0.8
 
 func apply_all() -> void:
-	for k: String in ["fps", "vsync", "lang", "vol_master", "res_scale", "msaa", "shadows", "brightness"]: _apply(k)
+	for k: String in ["fps", "vsync", "lang", "vol_master", "res_scale", "msaa", "shadows", "relief", "brightness"]: _apply(k)
 
 func _apply(k: String) -> void:
 	match k:
@@ -180,6 +231,9 @@ func _apply(k: String) -> void:
 					AudioServer.set_bus_volume_db(b, linear_to_db(maxf(num(p[0]), 0.0001)))
 					AudioServer.set_bus_mute(b, num(p[0]) < 0.01)
 		"res_scale": get_viewport().scaling_3d_scale = num("res_scale")
+		"relief":
+			relief_now = idx("relief")
+			RenderingServer.global_shader_parameter_set("relief_quality", relief_now)
 		"msaa": get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][idx("msaa")]
 		"shadows": for s: DirectionalLight3D in get_tree().get_nodes_in_group("sun"): apply_sun(s)
 		"brightness": for e: WorldEnvironment in get_tree().get_nodes_in_group("env"): apply_env(e)
@@ -190,6 +244,7 @@ func apply_env(e: WorldEnvironment) -> void:
 	e.environment.adjustment_brightness = pow(b, 0.6)
 
 func apply_sun(s: DirectionalLight3D) -> void:
+	RenderingServer.global_shader_parameter_set("relief_sun", s.global_basis.z)
 	var q := idx("shadows")
 	s.shadow_enabled = q > 0
 	s.directional_shadow_max_distance = [20.0, 30.0, 42.0, 56.0][q]

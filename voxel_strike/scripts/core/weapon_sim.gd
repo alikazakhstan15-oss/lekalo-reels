@@ -183,6 +183,7 @@ func step(dt: float, ctx: Dictionary) -> Array[Dictionary]:
 	while can_fire() and (pending or (held and data.automatic)):
 		var due := maxf(next_time, maxf(press_time, ready_time))
 		if due > clock + EPS: break
+		if due < clock - dt: due = clock          # после перезарядки пропущенные выстрелы не догоняются
 		if mag <= 0:
 			if not dry_clicked:
 				dry_clicked = true

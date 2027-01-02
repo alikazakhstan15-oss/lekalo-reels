@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "aug"
+title = "AUG"
+kind = "Автомат"
+price = 3300
+automatic = true
+magazine = 30
+reserve = 90
+interval = 0.1
+damage = 25.2
+head_mult = 4.0
+leg_mult = 1.25
+range_mod = 0.98
+reload_time = 3.77
+reload_commit = 2.45
+deploy_time = 1.0
+max_speed = Vector2(220, 150)
+kick_back = 0.042
+kick_up = 1.5
+kick_in = 0.035
+kick_out = 0.11
+scope_fov = 34.0
+recoil_seed = 223
+recoil_angle_var = 70.0
+recoil_mag = Vector2(30, 30)
+spread = Vector2(0.0006, 0.0006)
+inacc_stand = Vector2(0.0049, 0.00368)
+inacc_crouch = Vector2(0.00368, 0.00311)
+inacc_move = 0.03
+inacc_jump = 0.05
+inacc_land = 0.0002
+inacc_fire = 0.0035
+recovery = Vector2(0.43, 0.3055)
+recovery_final = Vector2(0.581, 0.412)

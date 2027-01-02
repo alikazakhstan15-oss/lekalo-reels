@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cz75"
+title = "CZ75-AUTO"
+kind = "Пистолет"
+price = 500
+automatic = true
+magazine = 12
+reserve = 24
+interval = 0.1
+damage = 24.1
+head_mult = 4.0
+leg_mult = 1.485
+range_mod = 0.85
+reload_time = 2.83
+reload_commit = 1.84
+deploy_time = 1.0
+max_speed = Vector2(240, 240)
+kick_back = 0.05
+kick_up = 4.0
+kick_in = 0.035
+kick_out = 0.11
+recoil_seed = 223
+recoil_angle_var = 70.0
+recoil_mag = Vector2(30, 30)
+spread = Vector2(0.0006, 0.0006)
+inacc_stand = Vector2(0.01043, 0.01043)
+inacc_crouch = Vector2(0.0076, 0.0076)
+inacc_move = 0.03
+inacc_jump = 0.05
+inacc_land = 0.0002
+inacc_fire = 0.0035
+recovery = Vector2(0.2425, 0.2275)
+recovery_final = Vector2(0.327, 0.307)

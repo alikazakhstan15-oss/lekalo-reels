@@ -14,8 +14,8 @@ func _ready() -> void:
 	c.set_anchors_and_offsets_preset(PRESET_CENTER)
 	c.grow_horizontal = GROW_DIRECTION_BOTH
 	c.grow_vertical = GROW_DIRECTION_BOTH
-	c.offset_top = 46
-	c.offset_bottom = 46
+	c.offset_top = 30
+	c.offset_bottom = 30
 	var v := Ui.vbox(10)
 	c.add_child(v)
 	var h := Ui.hbox(20)
@@ -26,11 +26,12 @@ func _ready() -> void:
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(_money)
 	var g := GridContainer.new()
-	g.columns = 5
+	g.columns = 7
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
-	for id: String in WeaponData.ORDER.slice(1) + ["screen"]:
+	# ряды: пистолеты и «Ширма», ПП, автоматы, точные
+	for id: String in WeaponData.ORDER.slice(1, 7) + ["screen"] + WeaponData.ORDER.slice(7):
 		var card := BuyCard.new()
 		card.item = id
 		card.pressed.connect(func() -> void:
@@ -56,7 +57,7 @@ func _refresh() -> void:
 	_money.text = tr("Баланс %d") % l.money
 	for id: String in _rows:
 		var c: BuyCard = _rows[id]
-		c.owned = l.screen if id == "screen" else l.primary == id
+		c.owned = l.screen if id == "screen" else id in [l.primary, l.pistol]
 		c.left = l.money - l.price(id)
 		c.disabled = not l.can_buy(id) and not c.owned
 		c.queue_redraw()

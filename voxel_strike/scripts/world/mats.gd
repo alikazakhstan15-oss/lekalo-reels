@@ -5,12 +5,24 @@ const NAMES: Array[String] = ["", "plaster", "sandstone", "tile_step", "tile_rin
 const SURFACE: Array[String] = ["", "stone", "stone", "stone", "stone", "stone", "stone", "wood", "metal", "metal", "metal", "metal", "stone", "wood", "wood", "wood", "metal", "stone", "stone", "wood", "wood"]
 static var _cache: Dictionary = {}
 
-static func world(m: int) -> StandardMaterial3D:
+const DEPTH := {PLASTER: 0.07, SANDSTONE: 0.14, TILE_STEP: 0.09, TILE_RING: 0.09, CONCRETE: 0.09, PAVING: 0.1, PLANKS: 0.09, METAL: 0.13, CORRUGATED: 0.13, MOSS: 0.14, ROOF: 0.16, SAND: 0.07, CRATE: 0.035, SHUTTER: 0.04, AMBER: 0.07, DARK: 0.07, COPPER: 0.07}
+
+static func world(m: int) -> Material:
 	var key := "w%d" % m
 	if not _cache.has(key):
-		var s := _base(load("res://assets/textures/%s.png" % NAMES[m]))
-		if m == CLOTH: s.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_cache[key] = s
+		var tex: Texture2D = load("res://assets/textures/%s.png" % NAMES[m])
+		if m in [CLOTH, ROPE]:
+			var s := _base(tex)
+			if m == CLOTH: s.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_cache[key] = s
+		else:
+			var r := ShaderMaterial.new()
+			r.shader = load("res://scripts/world/relief.gdshader")
+			r.set_shader_parameter("tex", tex)
+			r.set_shader_parameter("relief", load("res://assets/textures/%s_r.png" % NAMES[m]))
+			r.set_shader_parameter("depth", DEPTH.get(m, 0.04))
+			r.set_shader_parameter("per_m", 0.8 if m in [CRATE, SHUTTER] else 0.25)
+			_cache[key] = r
 	return _cache[key]
 
 ## kind: metal, rubber, cloth. view — модель первого лица с собственным диапазоном глубины.

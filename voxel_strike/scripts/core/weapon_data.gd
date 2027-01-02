@@ -45,7 +45,9 @@ class_name WeaponData extends Resource
 @export var kick_out := 0.11
 
 static var _all: Dictionary = {}
-const ORDER: Array[String] = ["shtrih", "roy", "mp9", "mp7", "mp5sd", "ump45", "p90", "bizon", "rif", "galil", "famas", "m4a4", "m4a1s", "linza"]
+const ORDER: Array[String] = ["shtrih", "glock", "p250", "fiveseven", "tec9", "cz75", "deagle", "roy", "mp9", "mp7", "mp5sd", "ump45", "p90", "bizon", "rif", "galil", "famas", "m4a4", "m4a1s", "aug", "sg553", "ssg08", "linza"]
+
+func is_pistol() -> bool: return kind == "Пистолет"
 
 static func get_by_id(key: String) -> WeaponData:
 	if not _all.has(key):

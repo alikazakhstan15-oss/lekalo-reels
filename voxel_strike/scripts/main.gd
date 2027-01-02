@@ -13,7 +13,7 @@ func _ready() -> void:
 	add_child(_layer)
 	show_menu.call_deferred()
 
-## Автоснижение: если кадр стабильно не укладывается в бюджет, уменьшает только разрешение 3D.
+## Автоснижение: если кадр стабильно не укладывается в бюджет, сначала убирает глубину блоков, потом уменьшает разрешение 3D.
 ## Обратно само не поднимает, поэтому качество не скачет. Сохранённая настройка не меняется.
 func _process(dt: float) -> void:
 	if not Settings.flag("auto_quality") or not (_world is Arena) or not OS.has_feature("mobile"): return
@@ -23,6 +23,10 @@ func _process(dt: float) -> void:
 	if _slow > 2.5 and _cool <= 0.0:
 		_slow = 0.0
 		_cool = 8.0
+		if Settings.relief_now > 1:
+			Settings.relief_now -= 1
+			RenderingServer.global_shader_parameter_set("relief_quality", Settings.relief_now)
+			return
 		get_viewport().scaling_3d_scale = maxf(0.55, get_viewport().scaling_3d_scale - 0.1)
 
 func _clear() -> void:
