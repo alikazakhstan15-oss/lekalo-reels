@@ -86,8 +86,8 @@ for(let i=8;i>=0;i--)el('a',`inset:0;border-radius:90px;background:${i?'#4a4f59'
 const pf=el('a','inset:0;text-align:center;color:#fff',pr,`<img src=../assets/avatar.png style="width:190px;height:190px;border-radius:50%;margin-top:38px;box-shadow:0 0 0 8px #2b2f38"><div style="font:800 68px/1.2 IN;letter-spacing:-3px;margin-top:12px">VOXEL STRIKE</div><div style="font:600 40px/1.3 IN;color:#8d95a3">телеграм-канал игры</div>`)
 const btn=el('a','left:60px;right:60px;bottom:36px;height:112px;border-radius:60px;background:linear-gradient(#38aef3,#1c86d9);font:800 52px/108px IN;letter-spacing:-2px',pf,'ПОДПИСАТЬСЯ')
 const c8=word(s8,'ссылка','lit',822,108,{x:262}),d8=word(s8,'в профиле','lit',822,108,{x:722}),ar=el('a','left:800px;top:1000px;width:220px;height:200px',s8,'<svg viewBox="0 0 220 200" width=220 height=200 style="overflow:visible;filter:drop-shadow(8px 10px 0 #2a070a)"><path d="M10 70H120V10L215 100L120 190V130H10Z" fill="#e00006" stroke="#ffe9dc" stroke-width=5 stroke-linejoin=round /></svg>')
-const BT=60/132,M0=8.6,SHOT=[]
-const HITS=[[.03,26],[w(0,.68),12],[w(1,1.2),20],[3.02,26],[w(3,.68),24],[w(3,1.8),12],[8.6,16],[10.1,20],[w(4,1.64),22],[15.08,40],[w(6,.44),16],[w(6,2.72),44],[19.15,24],[w(7,.68),10]]
+const BT=60/142.5,M0=8.6,SHOT=[]
+const HITS=[[.03,26],[w(0,.68),12],[w(1,1.2),20],[3.02,26],[w(3,.68),24],[w(3,1.8),12],[8.6,16],[10.284,20],[w(4,1.64),22],[15.08,40],[w(6,.44),16],[w(6,2.72),44],[19.15,24],[w(7,.68),10]]
 const halft=(c,sx)=>{const g=c.g;g.globalCompositeOperation='source-atop';g.fillStyle=window.dots||(window.dots=(()=>{const c=document.createElement('canvas');c.width=c.height=8;const q=c.getContext('2d');q.fillStyle='#0006';for(const[x,y]of[[2,2],[6,6]]){q.beginPath();q.arc(x,y,1.8,0,7);q.fill()}return g.createPattern(c,'repeat')})());g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over'}
 window.render=t=>{
  let sh=0,hz=0;for(const[a,p]of HITS)if(t>=a){const k=Math.exp(-(t-a)*9);sh+=k*p;hz+=k*p/40*.07}
@@ -113,7 +113,7 @@ window.render=t=>{
  on(s4,t>=8.55&&t<11.2);if(t>=8.55&&t<11.2){const out=E(t,8.55,2.6);for(const c of CD){const a=8.56+c.i*.07,k=E(t,a,.4),L=c.i%2?-1:1,beat=Math.floor((t-M0)/BT),hot=beat%4==[0,1,3,2][c.i]?Math.exp(-((t-M0)%BT)*7):0
    c.e.style.opacity=cl(k*1.5);c.e.style.transform=`perspective(1500px) translateY(${(1-k)*260}px) rotateY(${L*(13+(1-k)*60)}deg) rotateZ(${L*-.8}deg) scale(${mix(.8,1,k)-.03*out+hot*.07})`;c.e.style.filter=`brightness(${1+hot*.35})`
    const f=(t-8.55)*30;if(c.i==3){draw(c.c,'gun',-1);const g=c.c.g,m=IM.gun[Math.floor((f*1.6+8)%60)];g.clearRect(0,0,485,700);g.drawImage(m,-75,110,640,420)}else draw(c.c,c.src,c.i==0?f*1+4:c.i==1?f+6:f*.8,1)}}
- on(full,t>=10.06&&t<11.15);if(t>=10.06&&t<11.15){const k=E(t,10.06,.24);full.style.clipPath=`inset(${mix(250,0,k)}px ${mix(40,0,k)}px ${mix(970,0,k)}px ${mix(555,0,k)}px round ${mix(56,0,k)}px)`;draw(fc,'c2',(t-10.06)*30+22,1);fc.style.transform=`scale(${1+.1*p(t,10.1,1)+Math.max(...[10.3,10.43,10.56,10.69].map(a=>t>=a?Math.exp(-(t-a)*18)*.05:0))})`}
+ on(full,t>=10.284&&t<11.15);if(t>=10.284&&t<11.15){const k=E(t,10.284,.24);full.style.clipPath=`inset(${mix(250,0,k)}px ${mix(40,0,k)}px ${mix(970,0,k)}px ${mix(555,0,k)}px round ${mix(56,0,k)}px)`;draw(fc,'c2',(t-10.284)*30+22,1);fc.style.transform=`scale(${1+.1*p(t,10.32,1)+Math.max(...[10.524,10.654,10.784,10.914].map(a=>t>=a?Math.exp(-(t-a)*18)*.05:0))})`}
  on(s5,t>=11.15&&t<16.12);if(t>=11.15&&t<16.12){const b=t>=13.38,sl=t>=15.85;[a5,b5,a5c].forEach(x=>on(x,!b));unfold(a5c,t,w(4,.1),.035,.24);[a5b,c5].forEach(x=>on(x,b&&!sl))
   unfold(a5,t,w(4,1.1),.04,.26);unfold(b5,t,w(4,1.58),.04,.26);if(b){unfold(a5b,t,w(5,.18),.04,.24);unfold(c5,t,w(5,.66),.045,.26)}
   const z=E(t,w(5,.9),.5)*.0+(b?.12*p(t,13.4,1.6):0);s5.style.transformOrigin='50% 62%';s5.style.transform=`scale(${1+z+(sl?.25:0)})`
@@ -127,7 +127,7 @@ window.render=t=>{
   const tp=w(7,1.96)+.35,z=t>=tp?Math.exp(-(t-tp)*9):0;btn.style.transform=`scale(${1-z*.12})`;btn.style.background=t>=tp+.06?'linear-gradient(#3b414c,#262a32)':'linear-gradient(#38aef3,#1c86d9)';if((t>=tp+.06)!=(btn.f||false)){btn.f=t>=tp+.06;btn.textContent=btn.f?'ТЫ В ДЕЛЕ':'ПОДПИСАТЬСЯ'}
   unfold(c8,t,w(7,1.36),.03,.24);unfold(d8,t,w(7,1.84),.03,.24);const q=back(p(t,w(7,1.4),.35));ar.style.opacity=t<w(7,1.4)?0:1;ar.style.transform=`translateX(${(1-q)*-500+Math.sin((t-20)*11)*16}px)`}
  let I=[0,0];for(const a of[4.02,11.13,16.06,19.1])if(t>=a&&t<a+.14)I=t<a+.05?[0,900]:t<a+.1?[900,1020]:[500,260];$('i1').style.top=I[0]+'px';$('i1').style.height=I[1]+'px'
- let F=0;for(const[a,v]of[[w(1,1.14),.0],[8.56,.55],[10.06,.5],[w(6,2.72),.85]])if(t>=a)F=Math.max(F,v*Math.exp(-(t-a)*13));$('fl').style.opacity=F;$('dk').style.opacity=t>22.2?p(t,22.2,.01)*0:0
+ let F=0;for(const[a,v]of[[w(1,1.14),.0],[8.56,.55],[10.284,.5],[w(6,2.72),.85]])if(t>=a)F=Math.max(F,v*Math.exp(-(t-a)*13));$('fl').style.opacity=F;$('dk').style.opacity=t>22.2?p(t,22.2,.01)*0:0
 }
 window.ready=Promise.all([document.fonts.load('900 50px RC','Ш'),document.fonts.load('800 50px IN','ш'),document.fonts.load('700 50px IN','ш'),...Object.values(IM).flat().map(m=>m.decode()),...[...document.images].map(m=>m.decode())]).then(()=>document.fonts.ready)
 </script>
