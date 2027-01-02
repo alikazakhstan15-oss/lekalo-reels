@@ -1,11 +1,11 @@
 #include <android/native_window_jni.h>
 #include <jni.h>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <memory>
 #include <mutex>
-#include <sstream>
 #include <string>
 #include <thread>
 #include "crash.h"
@@ -86,7 +86,9 @@ JNI(jbyteArray, nativeInfo)(JNIEnv* e, jclass, jint what) {   // 0 ошибка,
 }
 JNI(jbyteArray, nativeProbe)(JNIEnv* e, jclass) {
     std::string rep = runCompatibilityProbe();
-    std::istringstream in(rep);   // logcat обрезает длинные сообщения, поэтому построчно
-    for (std::string l; std::getline(in, l);) LOGI("PROBE %s", l.c_str());
+    for (size_t a = 0, b; a < rep.size(); a = b + 1) {   // logcat обрезает длинные сообщения, поэтому построчно
+        b = std::min(rep.find('\n', a), rep.size());
+        LOGI("PROBE %s", rep.substr(a, b - a).c_str());
+    }
     return bytes(e, rep);
 }
