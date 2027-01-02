@@ -123,7 +123,7 @@ func _draw() -> void:
 	var av := Rect2(cx - 72, 132, 144, 144)
 	draw_texture_rect(load("res://assets/icons/avatar.png"), av, false)
 	draw_rect(av, Color(Ui.MILK, 0.8), false, 2.0)
-	Ui.text(self, Vector2(cx, 396), tr("Матчи с ботами на этом телефоне"), 12, Ui.GREY, HORIZONTAL_ALIGNMENT_CENTER)
+	Ui.text(self, Vector2(cx, 396), tr("Вахта: уровень %d   %d / %d") % Settings.level(), 14, Ui.GREY, HORIZONTAL_ALIGNMENT_CENTER)
 	# победы: одна полоса из частей, подписи рядом
 	var n := int(a.matches)
 	Ui.text(self, Vector2(x + 18, 424), tr("Матчи"), 16, Ui.GREY)

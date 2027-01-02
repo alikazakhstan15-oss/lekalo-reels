@@ -40,6 +40,8 @@ var _stuck_t := 0.0
 var _unstick := 0.0
 var _look_noise := 0.0
 var wait_until := 0.0
+var blind_until := -1.0
+var nade_t := 4.0
 
 func setup(a: MatchArena, fighter: Fighter, i: int, level: int) -> void:
 	arena = a
@@ -105,6 +107,10 @@ func _can_see(e: Fighter, cone: bool) -> bool:
 	return Ballistics.ray(space, eye, e.global_position + Vector3.UP * lerpf(1.05, 0.65, e.crouch_t), Ballistics.MASK_WORLD).is_empty()
 
 func _look_around() -> void:
+	if _t < blind_until:
+		target_visible = false
+		_burst = 0
+		return
 	var best: Fighter = null
 	var bd := 1e9
 	for e in arena.fighters:
@@ -200,6 +206,10 @@ func _move(dt: float) -> void:
 		if a != f and a.alive and a.team == f.team:
 			var v := f.global_position - a.global_position
 			if v.length() < 0.8 and v.length() > 0.01: dir += Vector3(v.x, 0, v.z).normalized() * 0.55
+	var out := arena.nades.escape(f.global_position)      # из огня бежать сразу
+	if out != Vector3.ZERO:
+		dir = out
+		f.cmd_crouch = false
 	_stuck_t += dt
 	if _stuck_t > 0.8:
 		if dir.length() > 0.5 and not fighting and f.global_position.distance_to(_stuck_pos) < 0.35:
@@ -274,4 +284,6 @@ func buy(l: Loadout) -> void:
 			var can := SMGS.filter(func(id: String) -> bool: return l.can_buy(id))
 			if not can.is_empty(): l.buy(can[rng.randi() % can.size()])
 	if l.primary == "" and l.money >= 500 and l.pistol == "shtrih" and index % 2 == 0: l.buy(["glock", "p250", "fiveseven", "tec9", "cz75", "deagle"][rng.randi() % 6])
+	if l.money >= 1000: l.buy("armor")
 	if l.money >= 900 and index % 3 == 1: l.buy("screen")
+	for i in 2: if l.money >= 300 and rng.randf() < 0.6: l.buy(Gear.NADES[rng.randi() % 4])

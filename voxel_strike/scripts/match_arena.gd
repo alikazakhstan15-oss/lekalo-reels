@@ -7,7 +7,10 @@ const SCREEN_IN := 0.35
 const SCREEN_OUT := 0.6
 const SCREEN_HALF := Vector2(2.0, 2.7)        ## полуширина и высота
 const PHASE_LABEL: Array[String] = ["Подготовка", "Активная фаза", "Передача", "Итог раунда", "Матч окончен"]
+var mode := MatchRules.Mode.SHORT
 var rules := MatchRules.new()
+var _respawn: Dictionary = {}      ## стычка: боец -> секунд до возвращения
+var _shield: Dictionary = {}       ## защита после возвращения
 var loadouts: Dictionary = {}
 var stats: Dictionary = {}
 var book: Dictionary = {}          ## боец -> MatchStats
@@ -41,6 +44,8 @@ var _holder := -1
 
 func _ready() -> void:
 	_rng.seed = match_seed
+	rules.setup(mode)
+	_saved = mode == MatchRules.Mode.SKIRMISH      # стычка в профиль не идёт: там нет раундов
 	map = null
 	var m: Node3D = (load("res://scenes/maps/breakwater.scn") as PackedScene).instantiate()
 	add_child(m)
@@ -58,6 +63,7 @@ func _ready() -> void:
 		var f := add_fighter(team, nick, not is_player, 100 + i * 31 + match_seed)
 		f.is_bot = not is_player
 		loadouts[f] = Loadout.new()
+		if mode != MatchRules.Mode.SHORT: loadouts[f].cap = MatchRules.LONG_MONEY
 		book[f] = MatchStats.new()
 		stats[f] = book[f].d
 		f.fired.connect(func(_s: Dictionary, h: Dictionary) -> void: book[f].shot(f.weapon().data.id, h.kind == "fighter"))
@@ -113,7 +119,7 @@ func _build_ui() -> void:
 	rig.screen_pressed.connect(func() -> void: place_screen(player))
 
 func open_buy() -> void:
-	if _buy or rules.phase != MatchRules.Phase.BUY: return
+	if _buy or not can_shop(): return
 	rig.set_active(false)
 	_buy = BuyMenu.new()
 	_buy.arena = self
@@ -133,7 +139,9 @@ func open_menu() -> void:
 	_menu.exit.connect(func() -> void: exit_requested.emit())
 
 # ---------- раунд ----------
-func role_side(team: int) -> int: return 0 if team == rules.attackers else 1
+func skirmish() -> bool: return mode == MatchRules.Mode.SKIRMISH
+func can_shop() -> bool: return rules.phase == MatchRules.Phase.BUY or skirmish() and player.alive and rules.phase == MatchRules.Phase.ACTIVE
+func role_side(team: int) -> int: return team if skirmish() else 0 if team == rules.attackers else 1
 
 func _begin_round() -> void:
 	plan = "A" if _rng.randf() < 0.5 else "B"
@@ -152,9 +160,12 @@ func _begin_round() -> void:
 	for s in screens: (s.node as Node).queue_free()
 	screens.clear()
 	rig.release_all()
+	nades.clear()
 	for f in fighters:
 		var l: Loadout = loadouts[f]
-		if rules.final_round: l.reset(MatchRules.FINAL_MONEY)
+		if f.alive: l.armor = mini(l.armor, f.armor)
+		if skirmish(): l.reset(MatchRules.LONG_MONEY)
+		elif rules.final_round: l.reset(MatchRules.FINAL_MONEY)
 		elif rules.is_reset_round(): l.reset(MatchRules.START_MONEY)
 		elif not f.alive: l.lose_items()
 		l.begin_round()
@@ -169,7 +180,7 @@ func _begin_round() -> void:
 			(bots[f] as Bot).buy(l)
 			equip(f)
 	carrier = null
-	if not rules.final_round:
+	if not rules.final_round and not skirmish():
 		var att := fighters.filter(func(f: Fighter) -> bool: return f.team == rules.attackers)
 		carrier = att[_rng.randi() % att.size()]
 	_beacon.visible = rules.final_round
@@ -177,7 +188,8 @@ func _begin_round() -> void:
 		rig.spectate = null
 		controls.queue_redraw()
 		var att_side := player.team == rules.attackers
-		hud.show_banner(tr("Раунд %d") % rules.round_no if not rules.final_round else "РЕШАЮЩИЙ РАУНД", "Удержи маяк 8 секунд" if rules.final_round else ("Запусти передачу у терминала А или Б" if att_side else "Не дай запустить передачу"), 4.0)
+		if skirmish(): hud.show_banner("СТЫЧКА", "Пять минут, возвращение через три секунды, до 50 убийств", 4.0)
+		else: hud.show_banner(tr("Раунд %d") % rules.round_no if not rules.final_round else "РЕШАЮЩИЙ РАУНД", "Удержи маяк 8 секунд" if rules.final_round else ("Запусти передачу у терминала А или Б" if att_side else "Не дай запустить передачу"), 4.0)
 		if _menu == null: open_buy()
 
 func equip(f: Fighter) -> void:
@@ -185,14 +197,18 @@ func equip(f: Fighter) -> void:
 	f.weapons[0] = null
 	f.give(l.pistol)
 	if l.primary != "": f.give(l.primary)
+	f.armor = l.armor
 
 func try_buy(item: String) -> bool:
-	if rules.phase != MatchRules.Phase.BUY or not loadouts[player].buy(item): return false
-	equip(player)
+	var l: Loadout = loadouts[player]
+	if not can_shop() or not l.buy(item): return false
+	if skirmish(): l.money = MatchRules.LONG_MONEY           # в стычке всё бесплатно
+	if item in Gear.NADES: nade_i = nade_kinds(player).find(item)
+	else: equip(player)
 	return true
 
 func refund() -> bool:
-	if rules.phase != MatchRules.Phase.BUY or not loadouts[player].refund(): return false
+	if not can_shop() or not loadouts[player].refund(): return false
 	equip(player)
 	return true
 
@@ -247,10 +263,14 @@ func _on_died(info: Dictionary) -> void:
 	var v: Fighter = info.victim
 	var helper := _count_death(v, info)
 	if info.from: hud.add_feed(info.from.display_name, info.from.team, info.weapon, v.display_name, v.team, info.zone == "head", helper.display_name if helper else "")
-	if v == player and info.from and not spectator_only:
+	if v == player and info.from and info.from != v and not spectator_only:
 		hud.killer = {"f": info.from, "w": info.weapon, "hp": (info.from as Fighter).health, "given": _duel.get(info.from, {}).get(v, [0, 0]), "taken": _duel.get(v, {}).get(info.from, [0, 0]), "head": info.zone == "head", "t": 6.0}
 	if v == carrier: _drop_module()
 	use_t.erase(v)
+	if skirmish() and rules.phase == MatchRules.Phase.ACTIVE:
+		if info.from and info.from.team != v.team: rules.score[info.from.team] += 1
+		_respawn[v] = 3.0
+	if v == player and _buy: _buy.close()
 	if v == player or v == rig.spectate: _next_spectate()
 
 func _on_damaged(info: Dictionary) -> void:
@@ -317,6 +337,72 @@ func _exit_tree() -> void:
 	Settings.flush_match()
 	_saved = true
 
+# ---------- стычка ----------
+func _spawn_points() -> Array: return [Breakwater.SPAWNS[0][0], Breakwater.SPAWNS[1][0]] + Breakwater.HOLD_A + Breakwater.HOLD_B + Breakwater.HOLD_MID
+
+## Возвращает туда, где рядом нет соперника: случайно из четырёх самых дальних точек.
+func _return(f: Fighter) -> void:
+	var pts := _spawn_points().filter(func(p: Vector3) -> bool: return not fighters.any(func(o: Fighter) -> bool: return o.alive and o.global_position.distance_to(p) < 1.5))
+	var far := func(p: Vector3) -> float:
+		var d := 1e9
+		for o in fighters: if o.alive and o.team != f.team: d = minf(d, o.global_position.distance_to(p))
+		return d
+	pts.sort_custom(func(a: Vector3, b: Vector3) -> bool: return far.call(a) > far.call(b))
+	var p: Vector3 = pts[_rng.randi() % mini(4, pts.size())]
+	var v := Vector3(32, 0, 24) - p
+	f.spawn(p + Vector3.UP * 0.05, atan2(-v.x, -v.z))
+	for d: Dictionary in [_hurt, _duel]: d.erase(f)
+	book[f].begin_round()
+	var l: Loadout = loadouts[f]
+	if bots.has(f):
+		l.reset(MatchRules.LONG_MONEY)
+		(bots[f] as Bot).begin_round()
+		(bots[f] as Bot).buy(l)
+	else:
+		l.armor = 100
+		l.nades.assign(["frag", "flash"])
+		rig.spectate = null
+		rig.release_all()
+		controls.queue_redraw()
+	equip(f)
+	f.invulnerable = true
+	_shield[f] = 1.5
+
+func _step_skirmish(dt: float) -> void:
+	for f: Fighter in _shield.keys():
+		_shield[f] -= dt
+		if _shield[f] <= 0.0:
+			_shield.erase(f)
+			f.invulnerable = false
+	for f: Fighter in _respawn.keys():
+		_respawn[f] -= dt
+		if _respawn[f] <= 0.0:
+			_respawn.erase(f)
+			_return(f)
+
+# ---------- метательное ----------
+func nade_list(f: Fighter) -> Array[String]: return loadouts[f].nades if loadouts.has(f) else ([] as Array[String])
+func spend_nade(f: Fighter, kind: String) -> void: loadouts[f].nades.erase(kind)
+
+func _on_flashed(f: Fighter, t: float) -> void:
+	super(f, t)
+	if bots.has(f): (bots[f] as Bot).blind_until = (bots[f] as Bot)._t + t * 0.85
+
+## Бот бросает туда, где соперника видел он или союзник, если долетает и рядом нет своих.
+func _bot_nade(b: Bot) -> void:
+	var f := b.f
+	var c: Dictionary = _contacts[f.team]
+	if loadouts[f].nades.is_empty() or b._t < b.nade_t or b.target_visible or b.using or c.is_empty() or b._t - c.t > 3.0: return
+	var d: float = f.global_position.distance_to(c.pos)
+	if d < 7.0 or d > 24.0: return
+	b.nade_t = b._t + b.rng.randf_range(2.0, 5.0)
+	var kind: String = loadouts[f].nades[0]
+	if fighters.any(func(o: Fighter) -> bool: return o.alive and o.team == f.team and o.global_position.distance_to(c.pos) < 4.0): return
+	var aim := nades.solve(f, c.pos, kind)
+	if aim.is_empty(): return
+	f.cmd_yaw = (aim[0] as Vector2).x
+	throw_nade(f, kind, aim[0])
+
 func _next_spectate() -> void:
 	if spectator_only: return
 	var al := fighters.filter(func(f: Fighter) -> bool: return f.alive and f.team == player.team)
@@ -372,6 +458,7 @@ func _interact(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	if rules.phase == MatchRules.Phase.OVER: return
 	_clock += dt
+	if skirmish() and rules.phase == MatchRules.Phase.ACTIVE: _step_skirmish(dt)
 	_interact(dt)
 	if rules.phase == MatchRules.Phase.ACTIVE and carrier == null and not rules.final_round:
 		for f in fighters:
@@ -445,6 +532,7 @@ void fragment(){
 
 ## Непрозрачная «Ширма» перекрывает видимость на том же интервале, что и на экране.
 func screen_blocks(a: Vector3, b: Vector3) -> bool:
+	if nades.blocks(a, b): return true
 	for s in screens:
 		if s.t < SCREEN_IN or s.t > SCREEN_IN + SCREEN_TIME: continue
 		var pad: Array = Breakwater.SCREENS[s.i]
@@ -468,6 +556,17 @@ func direct(b: Bot) -> void:
 	var f := b.f
 	b.want_use = false
 	if rules.phase == MatchRules.Phase.ROUND_END: return
+	_bot_nade(b)
+	if skirmish():
+		var s: Dictionary = _contacts[f.team]
+		if not s.is_empty() and b._t - s.t < 5.0 and f.global_position.distance_to(s.pos) < 30.0:
+			b.goal_face = s.pos
+			b.go(s.pos)
+		elif b.agent.is_navigation_finished() or b.route.is_empty():
+			b.route = [_pick(_spawn_points(), _rng.randi())]
+			b.goal_face = Vector3(32, 0, 24)
+			b.go(b.route[0])
+		return
 	var i := b.index % 5
 	if rules.final_round:
 		var a := b.index * 1.3
@@ -591,14 +690,14 @@ func _make_pads() -> void:
 
 func _process(dt: float) -> void:
 	super(dt)
-	_module.visible = not rules.final_round and (carrier == null or carrier != player)
+	_module.visible = not skirmish() and not rules.final_round and (carrier == null or carrier != player)
 	if module_term != "": _module.position = Breakwater.TERMINALS[module_term] + Vector3(0, 1.0, 0.1)
 	elif carrier:
 		_module.position = carrier.prev_pos.lerp(carrier.global_position, Engine.get_physics_interpolation_fraction()) + Basis(Vector3.UP, carrier.cmd_yaw) * Vector3(0, 0.95, 0.34)
 		_module.rotation.y = carrier.cmd_yaw
 	else: _module.position = module_pos
 	if spectator_only: return
-	hud.info = {"score": rules.score, "time": rules.timer, "alive": alive_counts(), "phase": rules.phase, "label": PHASE_LABEL[rules.phase] if not (rules.final_round and rules.phase == 1) else "Удержание маяка", "money": loadouts[player].money, "carrier": carrier == player, "spectate": rig.spectate if not player.alive else null, "holder": carrier if carrier and carrier.team == player.team else null, "kills": book[player].r_kills}
+	hud.info = {"score": rules.score, "time": rules.timer, "alive": alive_counts(), "phase": rules.phase, "label": "Стычка" if skirmish() and rules.phase == MatchRules.Phase.ACTIVE else PHASE_LABEL[rules.phase] if not (rules.final_round and rules.phase == 1) else "Удержание маяка", "money": loadouts[player].money, "carrier": carrier == player, "spectate": rig.spectate if not player.alive else null, "holder": carrier if carrier and carrier.team == player.team else null, "kills": book[player].r_kills}
 	if rig.spectate and not rig.spectate.alive: _next_spectate()
 	var what := can_use(player)
 	controls.set_hidden("use", what == "")
@@ -611,4 +710,4 @@ func _process(dt: float) -> void:
 	hud.hint = {"plant": "Удерживай действие: запуск передачи", "defuse": "Удерживай действие: отключение", "": ""}[what]
 	if rules.final_round and rules.phase == MatchRules.Phase.ACTIVE: hud.hint = tr("Маяк: мы %.1f с   соперник %.1f с") % [rules.hold_time[player.team], rules.hold_time[1 - player.team]]
 	var bb: Node = ui_root().find_child("Buy", true, false)
-	if bb: (bb as Control).visible = rules.phase == MatchRules.Phase.BUY
+	if bb: (bb as Control).visible = can_shop()

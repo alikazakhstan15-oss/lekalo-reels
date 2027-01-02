@@ -24,6 +24,7 @@ const H_STAND := 1.8
 const H_CROUCH := 1.25
 const EYE_STAND := 1.62
 const EYE_CROUCH := 1.08
+const NO_ARMOR := 1.3
 const SCOPE_TIME := 0.05
 const ZONES := {"legs": [0.0, 0.78, Vector3(0.5, 0, 0.38)], "torso": [0.78, 1.43, Vector3(0.62, 0, 0.4)], "head": [1.43, 1.86, Vector3(0.42, 0, 0.42)]}
 const ZONES_CROUCH := {"legs": [0.0, 0.42], "torso": [0.42, 0.95], "head": [0.95, 1.36]}
@@ -32,6 +33,7 @@ var team := 0
 var display_name := ""
 var is_bot := false
 var health := 100
+var armor := 100                   ## числа урона в таблице — по бойцу в броне; без неё больше
 var alive := true
 var invulnerable := false
 var frozen := false                ## подготовка: можно смотреть, но не ходить и не стрелять
@@ -124,6 +126,14 @@ func select(i: int) -> void:
 	scope_t = 0.0
 	weapon_changed.emit()
 
+## Руки после броска снова берут ствол.
+func redraw() -> void:
+	weapon().holster()
+	_flush(weapon())
+	weapon().deploy()
+	scope_t = 0.0
+	weapon_changed.emit()
+
 func spawn(pos: Vector3, yaw: float) -> void:
 	global_position = pos
 	prev_pos = pos
@@ -131,6 +141,7 @@ func spawn(pos: Vector3, yaw: float) -> void:
 	cmd_yaw = yaw
 	cmd_pitch = 0.0
 	health = 100
+	armor = 100
 	alive = true
 	last_attacker = null
 	crouch_t = 0.0
@@ -316,6 +327,9 @@ func take_damage(amount: int, from: Fighter, weapon_id: String, zone: String) ->
 	if not alive or frozen: return 0
 	if head_only and zone != "head": amount = 0
 	last_attacker = from
+	if zone != "legs":
+		if armor <= 0: amount = int(amount * NO_ARMOR)
+		elif not invulnerable: armor = maxi(0, armor - maxi(1, amount / 2))
 	var info := {"amount": amount, "from": from, "weapon": weapon_id, "zone": zone, "victim": self}
 	info["real"] = mini(amount, health) if not invulnerable else 0      # сколько здоровья снято на деле
 	if not invulnerable: health = maxi(0, health - amount)

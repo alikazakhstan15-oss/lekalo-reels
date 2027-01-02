@@ -1,4 +1,4 @@
-VOXEL STRIKE 0.8.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
+VOXEL STRIKE 0.9.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
 
 БЫСТРЫЙ ПУТЬ: установи VOXEL_STRIKE-debug.apk. Нужен 64-битный телефон (arm64), Android 7.0 или новее.
 Android попросит разрешить установку из этого источника. Если старая версия не даёт обновиться

@@ -4,6 +4,7 @@ const FOV := 73.74                 ## вертикальный угол: 90° п
 const TURN := 96.0                 ## градусов за ширину экрана при чувствительности 1
 signal use_changed(on: bool)
 signal screen_pressed
+signal nade_input(what: String, on: bool)
 var fighter: Fighter
 var camera := Camera3D.new()
 var view := ViewModel.new()
@@ -98,6 +99,8 @@ func action(id: String, on: bool) -> void:
 		"use":
 			use_held = on
 			use_changed.emit(on)
+		"nade": nade_input.emit("throw", on)
+		"nade_next": nade_input.emit("next", on)
 		"screen": if on: screen_pressed.emit()
 
 ## Полный сброс удержаний: магазин, пауза, сворачивание, новый раунд.
@@ -133,6 +136,8 @@ func _unhandled_input(e: InputEvent) -> void:      # мышь и клавиат�
 			KEY_R: action("reload", e.pressed)
 			KEY_F: action("inspect", e.pressed)
 			KEY_Q: action("swap", e.pressed)
+			KEY_G: action("nade", e.pressed)
+			KEY_H: action("nade_next", e.pressed)
 			KEY_E: action("use", e.pressed)
 			KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

@@ -328,6 +328,8 @@ func _revive(f: Fighter) -> void:
 	_face(f)
 	_goal[f] = f.global_position
 
+func nade_list(_f: Fighter) -> Array[String]: return Gear.NADES      # на полигоне без счёта
+
 func _on_died(info: Dictionary) -> void:
 	super(info)
 	if info.victim in _targets:

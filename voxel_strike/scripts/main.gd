@@ -58,15 +58,16 @@ func start_range(weapon := "rif") -> void:
 	r.exit_requested.connect(show_menu, CONNECT_DEFERRED)
 	r.match_requested.connect(start_match, CONNECT_DEFERRED)
 
-func start_match() -> void:
+func start_match(mode := MatchRules.Mode.SHORT) -> void:
 	_clear()
 	var a := MatchArena.new()
 	a.difficulty = Settings.idx("difficulty")
+	a.mode = mode
 	a.match_seed = randi() % 100000
 	_world = a
 	add_child(a)
 	a.exit_requested.connect(show_menu, CONNECT_DEFERRED)
-	a.rematch_requested.connect(start_match, CONNECT_DEFERRED)
+	a.rematch_requested.connect(start_match.bind(mode), CONNECT_DEFERRED)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

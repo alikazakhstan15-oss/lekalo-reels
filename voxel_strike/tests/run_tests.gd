@@ -31,7 +31,7 @@ func _ready() -> void:
 	get_window().size = Vector2i(1600, 720)
 	# части для параллельного запуска: base, map, range; число — матч ботов с этим зерном; без аргументов — всё
 	var arg := OS.get_cmdline_user_args()
-	var parts := {"base": ["_weapons", "_rules", "_armory", "_data", "_physics", "_menu"], "map": ["_bots_map", "_sessions"], "range": ["_range", "_layout", "_profile"]}
+	var parts := {"base": ["_weapons", "_rules", "_armory", "_data", "_physics", "_menu"], "map": ["_bots_map", "_sessions"], "gear": ["_gear", "_skirmish"], "range": ["_range", "_layout", "_profile"]}
 	var run: Array = []
 	if arg.is_empty(): for k: String in parts: run.append_array(parts[k])
 	else: run = parts.get(arg[0], ["_full_match"])
@@ -201,9 +201,15 @@ func _menu() -> void:
 	var got := []
 	ui.play_match.disconnect(main.start_match)
 	ui.play_range.disconnect(main.start_range)
-	ui.play_match.connect(func() -> void: got.append("match"))
+	ui.play_match.connect(func(_m: int) -> void: got.append("match"))
 	ui.play_range.connect(func(w: String) -> void: got.append(w))
-	for b: Node in ui._pages["ИГРАТЬ"].get_children(): if b is Button: b.pressed.emit()
+	for b: Node in ui._pages["ИГРАТЬ"].get_children():
+		if not b is Button: continue
+		b.pressed.emit()
+		for p: Node in ui.get_children():
+			if p is ModePicker:
+				(p.find_child("Mode0", true, false) as Button).pressed.emit()
+				p.free()
 	check("матч, полигон, арсенал и карта работают", got == ["match", "rif", "match"] and ui._pages["АРСЕНАЛ"].visible, str(got))
 	main.queue_free()
 	await steps(3)
@@ -288,6 +294,92 @@ func _data() -> void:
 	check("ID сохраняется между запусками", Settings.pid == was, Settings.pid)
 	for ch in "ЁЙЩёйщАЯQz0123456789×°%—«»": for f in ["head", "text", "medium"]: if not Ui.font(f).has_char(ch.unicode_at(0)): missing.append(ch + f)
 	check("шрифты содержат нужные знаки", missing.is_empty(), str(missing))
+
+func _gear() -> void:
+	print("Метательное и броня")
+	var l := Loadout.new()
+	l.money = 5000
+	check("броня и гранаты покупаются с пределами", l.buy("armor") and not l.can_buy("armor") and l.buy("flash") and l.buy("flash") and not l.can_buy("flash") and l.buy("smoke") and l.buy("frag") and not l.can_buy("fire"))
+	check("возврат гранаты", l.refund() and l.nades == (["flash", "flash", "smoke"] as Array[String]) and l.armor == 100)
+	check("уровни: 0 очков — первый, 250 — второй", Skins.level(0)[0] == 1 and Skins.level(250)[0] == 2 and Skins.level(525)[0] == 3)
+	var long := MatchRules.new()
+	long.setup(MatchRules.Mode.LONG)
+	var full: Array[int] = [5, 5]
+	for i in 24:
+		long.step(12.0, full); long.end_round(i % 2, ""); long.step(5.0, full)
+		if i == 11: check("длинный матч: смена ролей после 12-го", long.attackers == 1 and long.round_no == 13)
+	check("длинный матч: 12:12 — решающий", long.final_round and long.score == ([12, 12] as Array[int]))
+	var r := RangeArena.new()
+	add_child(r)
+	await steps(5)
+	for f in r.fighters: if f != r.player: f.spawn(Vector3(0, 0, -200), 0.0)
+	r.set_physics_process(false)
+	var g := r.nades
+	var foe: Fighter = r._targets[0]
+	var me := r.player
+	me.spawn(Vector3(0, 0, 0), 0.0)
+	me.cmd_pitch = 0.1
+	await steps(3)
+	var pts := g.predict(me, me.aim(), "frag")
+	g.throw(me, "frag", me.aim())
+	var last := Vector3.ZERO
+	for i in 200:
+		if not g.live.is_empty(): last = g.live[0].p
+		await steps(1)
+		if g.live.is_empty(): break
+	check("дуга-подсказка совпадает с полётом", last.distance_to(pts[pts.size() - 1]) < 0.5, str(last.distance_to(pts[pts.size() - 1])))
+	foe.spawn(Vector3(0, 0, -6), 0.0)
+	me.health = 100
+	await steps(2)
+	g._frag(Vector3(0, 0.1, -5), me)
+	check("осколки ранят соперника", foe.health < 60 and foe.alive, str(foe.health))
+	foe.spawn(Vector3(0, 0, -6), 0.0)
+	foe.armor = 0
+	g._frag(Vector3(0, 0.1, -5), me)
+	check("без брони урон больше", foe.health < 40, str(foe.health))
+	foe.spawn(Vector3(0, 0, -6), PI)
+	await steps(2)
+	me.cmd_pitch = 0.0
+	var face := g.blind_time(me, Vector3(0, 1.6, -5))
+	me.cmd_yaw = PI
+	check("вспышка: отвернувшегося слепит слабее", face > 2.0 and g.blind_time(me, Vector3(0, 1.6, -5)) < face * 0.3)
+	me.cmd_yaw = 0.0
+	g._smoke(Vector3(0, 0.07, -4), me)
+	await steps(60)
+	check("дым закрывает обзор", g.blocks(me.eye(), Vector3(0, 1.6, -9)) and not g.blocks(me.eye(), Vector3(9, 1.6, -4)))
+	g._fire(Vector3(0, 0.07, -4), me)
+	check("огонь в дыму не горит", g.fires.is_empty())
+	g.clear()
+	foe.spawn(Vector3(0, 0, -6), 0.0)
+	await steps(2)
+	g._fire(Vector3(0, 0.07, -6), me)
+	await steps(61)
+	check("огонь жжёт около 40 в секунду", foe.health >= 55 and foe.health <= 68, str(foe.health))
+	var aim := g.solve(me, Vector3(3, 0, -12), "frag")
+	check("бот находит бросок в точку", not aim.is_empty())
+	r.queue_free()
+	await steps(3)
+
+func _skirmish() -> void:
+	print("Стычка")
+	var a := MatchArena.new()
+	a.spectator_only = true
+	a.mode = MatchRules.Mode.SKIRMISH
+	a.match_seed = 4
+	add_child(a)
+	var thrown := {}
+	var n := 0
+	while a.rules.phase != MatchRules.Phase.OVER and n < 60 * 320:
+		n += 1
+		for s in a.nades.live: thrown[s.kind] = true
+		await get_tree().physics_frame
+	var back: int = 0
+	for f in a.fighters: back += a.stats[f].deaths
+	check("стычка доиграна, счёт %s" % [a.rules.score], a.rules.phase == MatchRules.Phase.OVER and a.rules.score.max() > 3)
+	check("бойцы возвращаются", back > 10, str(back))
+	check("боты бросают гранаты", thrown.size() >= 2, str(thrown.keys()))
+	a.queue_free()
+	await steps(3)
 
 func _fighter(p: Vector3, yaw := 0.0) -> Fighter:
 	var f := Fighter.new()
@@ -542,6 +634,7 @@ func _profile() -> void:
 	var me := m.player
 	var foes := m.fighters.filter(func(f: Fighter) -> bool: return f.team != me.team)
 	var pal: Fighter = m.fighters.filter(func(f: Fighter) -> bool: return f.team == me.team and f != me)[0]
+	for f: Fighter in foes: f.armor = 100
 	foes[0].take_damage(500, me, "shtrih", "head")
 	foes[1].take_damage(45, me, "shtrih", "body")
 	foes[1].take_damage(100, pal, "rif", "body")

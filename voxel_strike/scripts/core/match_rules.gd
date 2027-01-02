@@ -12,16 +12,21 @@ const END_TIME := 5.0
 const PLANT_TIME := 2.5
 const DEFUSE_TIME := 4.0
 const HOLD_TIME := 8.0
-const WINS := 4
-const HALF := 3
+enum Mode {SHORT, LONG, SKIRMISH}      ## короткий, длинный, стычка с возрождением
+const SKIRMISH_TIME := 300.0
+const SKIRMISH_KILLS := 50
 const START_MONEY := 1600
 const FINAL_MONEY := 3000
 const MAX_MONEY := 6000
+const LONG_MONEY := 12000
 const WIN_MONEY := 1700
 const LOSS_BASE := 1100
 const LOSS_STEP := 200
 const LOSS_MAX := 1500
 
+var mode := Mode.SHORT
+var wins := 4                    ## раундов до победы
+var half := 3                    ## после какого раунда смена ролей
 var phase := Phase.BUY
 var timer := BUY_TIME
 var round_no := 1
@@ -33,6 +38,15 @@ var final_round := false
 var hold_time: Array[float] = [0.0, 0.0]   ## непрерывное удержание маяка
 var hold_total: Array[float] = [0.0, 0.0]
 var winner := -2                 ## -1 ничья
+
+func setup(m: Mode) -> void:
+	mode = m
+	if m == Mode.LONG:
+		wins = 13
+		half = 12
+	elif m == Mode.SKIRMISH:
+		attackers = -1           # сторон нет
+		timer = 5.0
 
 func defenders() -> int: return 1 - attackers
 
@@ -48,10 +62,12 @@ func step(dt: float, alive: Array[int], holder := -1) -> void:
 	match phase:
 		Phase.BUY:
 			if timer <= 0.0:
-				timer = FINAL_TIME if final_round else ACTIVE_TIME
+				timer = SKIRMISH_TIME if mode == Mode.SKIRMISH else (FINAL_TIME if final_round else ACTIVE_TIME)
 				_set_phase(Phase.ACTIVE)
 		Phase.ACTIVE:
-			if final_round: _step_final(dt, alive, holder)
+			if mode == Mode.SKIRMISH:
+				if timer <= 0.0 or score.max() >= SKIRMISH_KILLS: _finish()
+			elif final_round: _step_final(dt, alive, holder)
 			elif alive[attackers] <= 0: end_round(defenders(), "Атака выбыла")
 			elif alive[defenders()] <= 0: end_round(attackers, "Защита выбыла")
 			elif timer <= 0.0: end_round(defenders(), "Время вышло")
@@ -100,24 +116,27 @@ func end_round(team: int, reason: String) -> void:
 	_set_phase(Phase.ROUND_END)
 	round_ended.emit(team, reason)
 
+func _finish() -> void:
+	winner = -1 if score[0] == score[1] else (0 if score[0] > score[1] else 1)
+	_set_phase(Phase.OVER)
+	match_ended.emit(winner)
+
 func _next_round() -> void:
-	if final_round or score.max() >= WINS:
-		winner = -1 if score[0] == score[1] else (0 if score[0] > score[1] else 1)
-		_set_phase(Phase.OVER)
-		match_ended.emit(winner)
+	if final_round or score.max() >= wins:
+		_finish()
 		return
 	round_no += 1
-	if round_no == HALF + 1:
+	if round_no == half + 1:
 		attackers = 1 - attackers
 		loss_streak = [0, 0]
-	final_round = score[0] == WINS - 1 and score[1] == WINS - 1
+	final_round = score[0] == wins - 1 and score[1] == wins - 1
 	hold_time = [0.0, 0.0]
 	hold_total = [0.0, 0.0]
 	timer = BUY_TIME
 	_set_phase(Phase.BUY)
 
 func is_reset_round() -> bool:
-	return round_no == 1 or round_no == HALF + 1 or final_round
+	return round_no == 1 or round_no == half + 1 or final_round
 
 func _set_phase(p: Phase) -> void:
 	phase = p

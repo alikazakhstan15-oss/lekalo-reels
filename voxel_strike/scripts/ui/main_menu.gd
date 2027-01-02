@@ -1,7 +1,7 @@
 class_name MainMenu extends Control
 ## Главное меню поверх живой сцены.
 signal play_range(weapon: String)
-signal play_match
+signal play_match(mode: int)
 var scene: MenuScene
 var _pages: Dictionary = {}
 var _tabs: Dictionary = {}
@@ -79,6 +79,11 @@ func _ready() -> void:
 	move_child(_pages["ПРОФИЛЬ"], _touch.get_index() + 1)      # затемнение профиля не ложится на верхнюю панель
 	show_page("ИГРАТЬ")
 
+func pick_mode() -> void:
+	var p := ModePicker.new()
+	p.chosen.connect(func(m: int) -> void: play_match.emit(m))
+	add_child(p)
+
 func open_settings() -> void:
 	var p := SettingsPanel.new()
 	p.closed.connect(func() -> void: _nick.text = Settings.nick)
@@ -126,7 +131,7 @@ func _play_page(l: float) -> Control:
 		c.size = Vector2(w, h)
 	at.call(Ui.label("ГЛАВНАЯ", 62, Ui.MILK, "head"), 7, 144, 350, 74)
 	at.call(Ui.label("Волнорез   /   5 × 5", 19, Color("b9bcc2")), 8, 208, 350, 30)
-	var go := Ui.button("", func() -> void: play_match.emit(), true, 40, 81)
+	var go := Ui.button("", pick_mode, true, 40, 81)
 	go.draw.connect(func() -> void:
 		Ui.text(go, Vector2(29, 55), tr("МАТЧ С БОТАМИ"), 43, Ui.MILK, HORIZONTAL_ALIGNMENT_LEFT, -1, "head")
 		var x := go.size.x - 54
@@ -160,7 +165,7 @@ func _play_page(l: float) -> Control:
 	for st: String in ["normal", "hover", "pressed", "hover_pressed"]: map.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	map.pressed.connect(func() -> void:
 		Sfx.ui()
-		play_match.emit())
+		pick_mode())
 	map.draw.connect(func() -> void:
 		var t := WeaponModels.icon("map_breakwater")
 		map.draw_texture_rect(t, Rect2(Vector2.ZERO, map.size), false, Color.WHITE if not map.is_pressed() else Color(1.15, 1.15, 1.15))

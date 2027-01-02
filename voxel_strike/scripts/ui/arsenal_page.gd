@@ -9,6 +9,9 @@ var _kind: Label
 var _title: Label
 var _bars: Control
 var _ribbon: ScrollContainer
+var _skins: Array[Button] = []
+var _level: Label
+var _try := ""
 
 func _ready() -> void:
 	Ui.full(self)
@@ -36,6 +39,31 @@ func _ready() -> void:
 	for b: Button in [Ui.button("Испытать", func() -> void: menu.play_range.emit(id), true, 30, 62), Ui.button("Осмотреть", func() -> void: menu.scene.inspect(), false, 20, 62)]:
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		h.add_child(b)
+	var box := Ui.vbox(6)                       # расцветки справа: касание примеряет, открытая сразу ставится
+	add_child(box)
+	box.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	box.grow_horizontal = GROW_DIRECTION_BEGIN
+	box.offset_right = -maxf(s.z + 24, 63)
+	box.offset_left = box.offset_right - 236
+	box.offset_top = 104
+	_level = Ui.label("", 16, Ui.AMBER)
+	box.add_child(_level)
+	for q: Array in Skins.LIST:
+		var b := Ui.button("", func() -> void:
+			_try = q[0]
+			if Settings.level()[0] >= q[2]:
+				Settings.skins[id] = q[0]
+				Settings.save()
+			menu.scene.paint(_try)
+			_mark(), false, 18, 50)
+		b.draw.connect(func() -> void:
+			var open: bool = Settings.level()[0] >= q[2]
+			if q[0] == "": b.draw_rect(Rect2(9, 9, 32, 32), Color("59616b"))
+			else: b.draw_texture_rect(WeaponModels.icon("../textures/skin_" + q[0]), Rect2(9, 9, 32, 32), false)
+			Ui.text(b, Vector2(52, 24 if not open else 32), tr(q[1]), 19, Ui.MILK if open else Ui.GREY, HORIZONTAL_ALIGNMENT_LEFT, -1, "head")
+			if not open: Ui.text(b, Vector2(52, 41), tr("Откроется на уровне %d") % q[2], 12, Ui.GREY))
+		box.add_child(b)
+		_skins.append(b)
 	var sc := ScrollContainer.new()
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -81,6 +109,15 @@ func refresh() -> void:
 	_bars.queue_redraw()
 	_ribbon.ensure_control_visible.call_deferred(_btns[id])
 	if menu.scene: menu.scene.show_weapon(id)
+	_try = Settings.skin(id)
+	var l: Array = Settings.level()
+	_level.text = tr("Вахта: уровень %d   %d / %d") % l
+	_mark()
+
+func _mark() -> void:
+	for i in _skins.size():
+		Ui.mark_selected(_skins[i], Skins.LIST[i][0] == _try)
+		_skins[i].queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and e.button_mask: menu.scene.spin(e.relative)

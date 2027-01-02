@@ -110,6 +110,9 @@ func _bottom(p: Fighter, base: Vector2, h: float) -> void:
 	Ui.draw_digits(self, str(hp), Vector2(-184, -25), 32, hc)
 	draw_rect(Rect2(-148, -28, 92, 6), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(-148, -28, 92 * hp / 100.0, 6), hc)
+	if p.armor > 0:                     # броня — щит и тонкая полоса
+		draw_rect(Rect2(-148, -19, 92 * p.armor / 100.0, 3), Color(Ui.MILK, 0.85))
+		for q: Array in [[0, 0, 10, 6], [1, 6, 8, 2], [3, 8, 4, 2]]: draw_rect(Rect2(-52 + q[0], -31 + q[1], q[2], q[3]), Color(Ui.MILK, 0.85))
 	var w := p.weapon()
 	var low := w.mag <= w.data.magazine / 5
 	var ac := Ui.RED if low else col
@@ -259,7 +262,7 @@ func _killer_card(cx: float, bottom: float) -> void:
 	Ui.text(self, o + Vector2(108, 86), tr("Осталось здоровья: %d") % k.hp, 14, Ui.MILK)
 	_gun(k.w, o + Vector2(388, 12), 6.2, Ui.MILK)
 	if k.head: _skull(o + Vector2(362, 36), 2.4, Ui.MILK, true)
-	Ui.text(self, o + Vector2(506, 74), tr(WeaponData.get_by_id(k.w).title), 18, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
+	Ui.text(self, o + Vector2(506, 74), tr(Gear.title(k.w)), 18, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
 	Ui.text(self, o + Vector2(506, 90), tr("Ты нанёс: %d, попаданий %d") % k.given, 13, Color("8fd66b"), HORIZONTAL_ALIGNMENT_RIGHT)
 	Ui.text(self, o + Vector2(506, 107), tr("Получил: %d, попаданий %d") % k.taken, 13, Ui.RED, HORIZONTAL_ALIGNMENT_RIGHT)
 

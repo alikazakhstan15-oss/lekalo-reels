@@ -9,6 +9,7 @@ const BASE := {
 	"joy": ["L", 178, 178, 94], "fire_l": ["L", 92, 394, 46], "walk": ["L", 338, 120, 30],
 	"fire": ["R", 168, 232, 64], "scope": ["R", 306, 318, 42], "jump": ["R", 58, 352, 42], "crouch": ["R", 60, 104, 42], "reload": ["R", 300, 112, 36],
 	"inspect": ["R", 404, 84, 26], "use": ["R", 436, 232, 46], "screen": ["R", 414, 330, 32],
+	"nade": ["R", 220, 402, 37], "nade_next": ["R", 294, 414, 24],
 	"slot0": ["R", 92, 502, 28], "slot1": ["R", 92, 438, 28]}
 ## Готовые наборы: что стоит иначе, чем в BASE. Левша — зеркало первого.
 const PRESETS := [{},
@@ -25,11 +26,19 @@ const ICONS := {
 	"inspect": ["..........", "...####...", ".##....##.", "#...##...#", "#..####..#", "#...##...#", ".##....##.", "...####...", "..........", ".........."],
 	"use": ["....#.#...", "..#.#.#.#.", "..#.#.#.#.", "..#.#.#.#.", "..#######.", "#.#######.", "#########.", ".########.", "..######..", "...####..."],
 	"screen": ["##.##.##.#", "##.##.##.#", "..........", "#.##.##.##", "#.##.##.##", "..........", "##.##.##.#", "...#..#...", "#....#...#", ".........."],
+	"n_smoke": ["...####...", ".########.", "##########", "##########", ".########.", "...####...", "...####...", "...####...", "...####...", "...####..."],
+	"n_flash": ["#...##...#", ".#..##..#.", "..........", "...####...", "##.####.##", "...####...", "...####...", "..........", ".#..##..#.", "#...##...#"],
+	"n_frag": ["....###...", "....#..#..", "...####.#.", "..######..", ".##.##.##.", ".########.", ".##.##.##.", ".########.", "..######..", "...####..."],
+	"n_fire": ["....#.....", "....##....", "...###.#..", "..####.##.", ".#########", ".###.#####", ".##...###.", ".##...###.", "..##..##..", "...####..."],
+	"n_armor": [".##....##.", "####..####", "##########", "##########", ".########.", ".########.", ".########.", ".########.", ".########.", "..######.."],
+	"nade_next": ["..........", "..#######.", "..#.....#.", "..#.....#.", "........#.", ".#......#.", "###.....#.", ".#......#.", ".########.", ".........."],
 	"walk": ["..##......", "..###.....", "..###.....", "...##.....", "..........", "..##.###..", ".....###..", ".....###..", "......##..", "......##.."]}
 var rig: PlayerRig
 var editing := false
 var selected := ""
-var hidden_ids: Dictionary = {"use": true, "screen": true, "scope": true}
+var hidden_ids: Dictionary = {"use": true, "screen": true, "scope": true, "nade": true, "nade_next": true}
+var nade_kind := "frag"
+var nade_n := 0
 var use_progress := 0.0
 var _owner: Dictionary = {}        ## index -> действие
 var _joy_origin := Vector2.ZERO
@@ -67,6 +76,14 @@ func relayout() -> void:
 		var r: float = q[2] * clampf(c[2], 0.5, 2.0)
 		_pos[id] = {"c": Vector2(s.x + c[0] if left else size.x - s.z - c[0], size.y - s.w - c[1]), "r": r, "w": SLOT_W if id.begins_with("slot") else 1.0, "a": clampf(c[3], 0.1, 1.0), "on": c[4] > 0.5, "left": left, "raw": c}
 	queue_redraw()
+
+func set_nade(kind: String, n: int, kinds: int) -> void:
+	set_hidden("nade", kind == "")
+	set_hidden("nade_next", kinds < 2)
+	if kind != "" and (kind != nade_kind or n != nade_n):
+		nade_kind = kind
+		nade_n = n
+		queue_redraw()
 
 func set_hidden(id: String, h: bool) -> void:
 	if hidden_ids.get(id, false) != h:
@@ -151,7 +168,7 @@ func _drag(i: int, p: Vector2, rel: Vector2) -> void:
 		if _moved: _move_button(b, p + _edit_grab)
 		return
 	if b == JOY: _joy(p)
-	elif b == LOOK or b == "fire" or b == "scope" or b == "jump": rig.look(rel)
+	elif b == LOOK or b == "fire" or b == "scope" or b == "jump" or b == "nade": rig.look(rel)
 
 func _joy(p: Vector2) -> void:
 	var r: float = _pos[JOY].r
@@ -255,7 +272,8 @@ func _draw() -> void:
 				if id == "crouch" and rig.crouch_on or id == "walk" and rig.walk_on or id == "scope" and rig.scope_on: on = true
 			var fire := id.begins_with("fire")
 			tile(self, b.c, half, Color(Ui.MILK, 0.62 * a) if on else Color(0.03, 0.04, 0.06, (0.5 if fire else 0.38) * a), Color(Ui.MILK, minf(1.0, 0.95 * a)), 3.0 if fire else 2.0)
-			icon(self, "fire" if fire else id, b.c, b.r * 1.1, Color(Ui.GRAPHITE, 0.95) if on else Color(Ui.MILK, minf(1.0, a * 1.4)))
+			icon(self, "fire" if fire else ("n_" + nade_kind if id == "nade" else id), b.c, b.r * 1.1, Color(Ui.GRAPHITE, 0.95) if on else Color(Ui.MILK, minf(1.0, a * 1.4)))
+			if id == "nade" and nade_n > 1: Ui.text(self, b.c + Vector2(b.r - 7, b.r - 7), str(nade_n), 15, Ui.MILK, HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
 			if id == "use" and use_progress > 0.0: draw_arc(b.c, b.r * 1.3, -PI / 2, -PI / 2 + TAU * use_progress, 40, Ui.TEAL, 7)
 		if editing and selected == id: tile(self, b.c, half + Vector2(7, 7), Color(Ui.TEAL, 0.14), Ui.TEAL, 3.0)
 

@@ -84,6 +84,33 @@ func _uplink(m: Node) -> void:
 	a.hud.info.phase = MatchRules.Phase.UPLINK
 	a.set_process(false)
 	await secs(0.3)
+func _modes(m: Node) -> void:
+	m._ui.pick_mode()
+	await secs(0.3)
+func _skin(m: Node) -> void:
+	for p: Node in m._ui.get_children(): if p is ModePicker: p.queue_free()
+	m._ui.show_page("АРСЕНАЛ")
+	await secs(0.3)
+	m._world.paint("tide")
+	await secs(0.3)
+func _skinhand(m: Node) -> void:
+	m.start_range("rif")
+	await secs(1.5)
+	for p: MeshInstance3D in [m._world.rig.view._body, m._world.rig.view._bolt_mesh, m._world.rig.view._mag_mesh]: p.material_overlay = Skins.overlay("signal", true)
+	m._world._nade_input("throw", true)
+	await secs(0.3)
+func _nades(m: Node) -> void:
+	var a: Arena = m._world
+	a._nade_input("throw", false)
+	a.nades.clear()
+	a.nades._smoke(Vector3(-4, 0.07, -11), a.player)
+	a.nades._fire(Vector3(3.5, 0.07, -10), a.player)
+	await secs(1.2)
+	a.nades._frag(Vector3(0, 0.3, -9), a.player)
+	await secs(0.08)
+func _skirm(m: Node) -> void:
+	m.start_match(2)
+	await secs(0.5)
 func _won(m: Node) -> void:
 	var a: MatchArena = m._world
 	a.hud.killer = {}

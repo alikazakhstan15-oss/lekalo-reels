@@ -36,6 +36,7 @@ var crosshairs: Array[Dictionary] = []
 var crosshair_id := 0
 var layouts: Dictionary = {}      ## ключ раскладки -> {кнопка: [x, y, масштаб, прозрачность]}
 var matches: Array = []           ## последние локальные матчи
+var skins := {}                    ## ствол -> расцветка
 var pid := ""                     ## личный ID: создаётся один раз на этом телефоне
 var career := empty_career()
 var pending := {}                 ## незаконченный матч
@@ -139,6 +140,7 @@ func save() -> void:
 	c.set_value("profile", "nick", nick)
 	c.set_value("profile", "career", career)
 	c.set_value("profile", "id", pid)
+	c.set_value("profile", "skins", skins)
 	c.set_value("profile", "pending", pending)
 	c.save(PATH)
 	_timer = 0.0
@@ -161,6 +163,8 @@ func load_file() -> void:
 	if pd is Dictionary: pending = pd
 	set_nick(str(c.get_value("profile", "nick", nick)))
 	pid = str(c.get_value("profile", "id", ""))
+	var sk: Variant = c.get_value("profile", "skins", {})
+	if sk is Dictionary: skins = sk
 	_timer = 0.0
 	if int(c.get_value("meta", "version", 1)) < VERSION:
 		v["lang"] = _safe("lang", c.get_value("settings", "lang", 0))
@@ -180,6 +184,13 @@ func load_file() -> void:
 ## Статистика за всё время: all — счёт по всем матчам, full — матчи с подробным учётом, guns — по стволам.
 static func empty_career() -> Dictionary:
 	return {"all": {"matches": 0, "wins": 0, "losses": 0, "draws": 0, "left": 0, "kills": 0, "deaths": 0, "shots": 0, "hits": 0, "best": 0, "streak": 0, "top_streak": 0}, "full": {}, "guns": {}}
+
+func level() -> Array: return Skins.level(Skins.xp(career.full, career.all.wins))
+
+## Расцветка ствола; после сброса статистики закрытая не показывается.
+func skin(gun: String) -> String:
+	var s: String = str(skins.get(gun, ""))
+	return s if Skins.need_level(s) <= level()[0] else ""
 
 func add_match(m: Dictionary) -> void:
 	pending = {}

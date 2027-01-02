@@ -11,6 +11,7 @@ var r_good := false                ## убил, помог или был раз�
 var r_dead := false
 
 func gun(id: String) -> Dictionary:
+	if Gear.is_gear(id): return {"kills": 0, "heads": 0, "shots": 0, "hits": 0, "damage": 0}      # в списке стволов гранат нет
 	if not guns.has(id): guns[id] = {"kills": 0, "heads": 0, "shots": 0, "hits": 0, "damage": 0}
 	return guns[id]
 

@@ -77,7 +77,9 @@ func equip(d: WeaponData) -> void:
 	_body.mesh = p.body
 	_bolt_mesh.mesh = p.bolt
 	_mag_mesh.mesh = p.mag
-	for m: MeshInstance3D in [_body, _bolt_mesh, _mag_mesh]: m.material_override = Mats.model(id, true)
+	for m: MeshInstance3D in [_body, _bolt_mesh, _mag_mesh]:
+		m.material_override = Mats.model(id, true)
+		m.material_overlay = Skins.overlay(Settings.skin(id), true)
 	var pt: Dictionary = WeaponModels.POINTS[id]
 	_flash.position = pt.muzzle + Vector3(0, 0, -0.06)
 	if not _libs.has(id): _libs[id] = _make_library(d, pt)

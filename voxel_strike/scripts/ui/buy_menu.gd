@@ -30,8 +30,8 @@ func _ready() -> void:
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
-	# ряды: пистолеты и «Ширма», ПП, автоматы, точные
-	for id: String in WeaponData.ORDER.slice(1, 7) + ["screen"] + WeaponData.ORDER.slice(7):
+	# ряды: пистолеты и броня, ПП, автоматы, точные и метательное
+	for id: String in WeaponData.ORDER.slice(1, 7) + ["armor"] + WeaponData.ORDER.slice(7) + Gear.NADES + ["screen"]:
 		var card := BuyCard.new()
 		card.item = id
 		card.pressed.connect(func() -> void:
@@ -57,7 +57,7 @@ func _refresh() -> void:
 	_money.text = tr("Баланс %d") % l.money
 	for id: String in _rows:
 		var c: BuyCard = _rows[id]
-		c.owned = l.screen if id == "screen" else id in [l.primary, l.pistol]
+		c.owned = l.screen if id == "screen" else (l.armor >= 100 if id == "armor" else id in [l.primary, l.pistol] or id in l.nades)
 		c.left = l.money - l.price(id)
 		c.disabled = not l.can_buy(id) and not c.owned
 		c.queue_redraw()

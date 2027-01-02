@@ -214,12 +214,16 @@ func show_weapon(id: String) -> void:
 	_parts[1].mesh = p.bolt
 	_parts[2].mesh = p.mag
 	for m in _parts: m.material_override = Mats.model(id)
+	paint(Settings.skin(id))
 	_spin = Vector2(PI + 0.25, 0.12)
 	_insp = -1.0
 	var bb: AABB = (p.whole as ArrayMesh).get_aabb()
 	var c := bb.get_center()
 	for i in 3: _parts[i].position = -c + (WeaponModels.POINTS[id].mag if i == 2 else Vector3.ZERO)
-	stand.set_meta("k", 0.92 / maxf(bb.size.z, bb.size.y * 1.7))
+	stand.set_meta("k", 0.72 / maxf(bb.size.z, bb.size.y * 1.7))
+
+## Расцветка на модели; закрытую можно примерить.
+func paint(key: String) -> void: for m in _parts: m.material_overlay = Skins.overlay(key)
 
 func inspect() -> void: _insp = 0.0
 func spin(r: Vector2) -> void:

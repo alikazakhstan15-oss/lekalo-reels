@@ -4,6 +4,12 @@ signal noise(pos: Vector3, team: int, loud: float)
 signal exit_requested
 var map: VoxelMap
 var fx := Fx.new()
+var nades := Grenades.new()
+var nade_i := 0                     ## какой вид выбран
+var nade_aim := false
+var _blind := ColorRect.new()
+var _blind_t := 0.0
+var _blind_all := 1.0
 var rig := PlayerRig.new()
 var player: Fighter
 var fighters: Array[Fighter] = []
@@ -15,6 +21,8 @@ var controls := TouchControls.new()
 
 func _ready() -> void:
 	add_child(fx)
+	nades.arena = self
+	add_child(nades)
 	add_child(rig)
 	add_child(layer)
 	var root := Control.new()
@@ -22,6 +30,11 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(Ui.full(root))
 	root.add_child(Ui.full(crosshair))
+	_blind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blind.visible = false
+	root.add_child(Ui.full(_blind))
+	nades.flashed.connect(_on_flashed)
+	rig.nade_input.connect(_nade_input)
 	hud.arena = self
 	root.add_child(Ui.full(hud))
 	controls.rig = rig
@@ -55,6 +68,46 @@ func add_fighter(team: int, nick: String, with_model: bool, rng_seed: int) -> Fi
 	f.damaged.connect(_on_damaged)
 	f.died.connect(_on_died)
 	return f
+
+# ---------- метательное ----------
+## Что есть у бойца. Матч берёт из покупок, полигон выдаёт без счёта.
+func nade_list(_f: Fighter) -> Array[String]: return []
+func spend_nade(_f: Fighter, _kind: String) -> void: pass
+
+func nade_kinds(f: Fighter) -> Array[String]:
+	var l := nade_list(f)
+	return Gear.NADES.filter(func(k: String) -> bool: return k in l)
+
+func throw_nade(f: Fighter, kind: String, aim: Vector2) -> bool:
+	if not f.alive or f.frozen or not kind in nade_list(f): return false
+	nades.throw(f, kind, aim)
+	spend_nade(f, kind)
+	f.redraw()
+	return true
+
+func _nade_input(what: String, on: bool) -> void:
+	var k := nade_kinds(player)
+	if what == "next":
+		if on: nade_i += 1
+	elif on: nade_aim = player.alive and not player.frozen and not k.is_empty()
+	elif nade_aim:
+		nade_aim = false
+		if not k.is_empty(): throw_nade(player, k[nade_i % k.size()], player.aim())
+
+func _nade_process() -> void:
+	if player == null: return
+	var k := nade_kinds(player) if player.alive else ([] as Array[String])
+	var kind: String = k[nade_i % k.size()] if not k.is_empty() else ""
+	controls.set_nade(kind, nade_list(player).count(kind), k.size())
+	if nade_aim and (kind == "" or player.frozen): nade_aim = false
+	if nade_aim: nades.show_path(nades.predict(player, player.aim(), kind))
+	else: nades.hide_path()
+
+func _on_flashed(f: Fighter, t: float) -> void:
+	if f != player: return
+	_blind_t = maxf(_blind_t, t)
+	_blind_all = _blind_t
+	Sfx.play("ring", -12.0)
 
 func set_player(f: Fighter) -> void:
 	player = f
@@ -126,6 +179,7 @@ func _on_step(loud: bool, f: Fighter) -> void:
 	if loud: noise.emit(f.global_position, f.team, 15.0)
 
 func _on_damaged(info: Dictionary) -> void:
+	if info.from == player and info.victim != player and Gear.is_gear(info.weapon): hud.hit_mark("out" if info.victim.health <= 0 else "body")
 	if info.victim == player:
 		hud.hurt(info.from)
 		Sfx.play("hurt", -6.0)
@@ -143,6 +197,12 @@ func _on_died(info: Dictionary) -> void:
 	controls.queue_redraw()
 
 func _process(dt: float) -> void:
+	_nade_process()
+	_blind_t = maxf(0.0, _blind_t - dt)
+	var fog := player != null and player.alive and nades.smoked(rig.camera.global_position)
+	_blind.visible = _blind_t > 0.0 or fog
+	if _blind_t > 0.0: _blind.color = Color(Color("2a2d33") if Settings.flag("less_flash") else Color("fbfaf4"), minf(1.0, _blind_t / maxf(0.01, _blind_all * 0.6)))
+	elif fog: _blind.color = Color(0.72, 0.75, 0.77, 0.9)
 	var k := Engine.get_physics_interpolation_fraction()
 	for f: Fighter in models:
 		var m: CharacterModel = models[f]
