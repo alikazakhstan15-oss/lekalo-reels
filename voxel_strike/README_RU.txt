@@ -1,0 +1,22 @@
+VOXEL STRIKE 0.2.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
+
+БЫСТРЫЙ ПУТЬ: установи VOXEL_STRIKE-debug.apk. Нужен 64-битный телефон (arm64), Android 7.0 или новее.
+Android попросит разрешить установку из этого источника. Если старая версия не даёт обновиться
+(другая отладочная подпись), сначала удали её.
+
+СБОРКА С ТЕЛЕФОНА (пункты меню могут немного отличаться в твоей версии редактора)
+1. Распакуй VOXEL_STRIKE_PROJECT.zip в папку во внутренней памяти, например Documents/voxel_strike.
+2. Установи «Godot Editor 4» версии 4.7.2. Более новая предложит обновить проект — сначала сделай копию.
+3. В менеджере проектов: Import → выбери project.godot → Import & Edit. Первый импорт идёт пару минут.
+4. Запуск: кнопка ▶ (Run Project). Главная сцена — scenes/main.tscn.
+5. Шаблоны: Editor → Manage Export Templates → Download and Install, версия ровно как у редактора.
+6. Project → Export → пресет Android → Export Project, включи Export With Debug, выбери папку и имя .apk.
+   Если редактор просит отладочный ключ — Editor Settings → Export → Android. Ключей в архиве нет.
+   «Export PCK/ZIP» делает только набор ресурсов, это не APK.
+
+ГДЕ ЧТО МЕНЯТЬ
+data/weapons/*.tres        параметры и кривые отдачи оружия
+scripts/core/match_rules.gd  время, награды, число побед
+scripts/world/breakwater.gd  карта; после правки запусти сцену tests/bake.tscn
+tests/run_tests.tscn       автотесты логики
+Шрифты: Roboto Condensed и Golos Text, лицензии OFL — в assets/fonts.

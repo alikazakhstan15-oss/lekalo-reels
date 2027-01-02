@@ -21,6 +21,7 @@ func _process(_dt: float) -> void:
 			var r := fighter.weapon().recoil_offset()
 			off = Vector2(tan(deg_to_rad(r.x)), -tan(deg_to_rad(r.y))) * h
 		visible = not (fighter.scope_t > 0.5)
+	elif fighter: visible = false
 	elif c.mode == 1: gap = sample_gap
 	var s := "%s|%d|%s|%s|%.2f" % [CrosshairData.encode(c), roundi(gap), off.round(), size, k]
 	if s != _sig:

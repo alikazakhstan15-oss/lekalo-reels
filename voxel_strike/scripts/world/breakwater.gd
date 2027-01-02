@@ -3,6 +3,8 @@ class_name Breakwater
 const W := 64
 const D := 48
 const SPAWNS := [[Vector3(6.5, 0, 24.5), -PI / 2], [Vector3(57.5, 0, 24.5), PI / 2]]   ## атака, защита
+const FINAL_SPAWNS := [[Vector3(6.5, 0, 24.5), -PI / 2], [Vector3(55.4, 0, 24.5), PI / 2]]
+const BEACON_R := 3.0
 const TERMINALS := {"A": Vector3(46.0, 0, 7.0), "B": Vector3(47.0, 0, 41.0)}
 const BEACON := Vector3(32.0, 0, 20.3)
 const ZONE_R := 2.4

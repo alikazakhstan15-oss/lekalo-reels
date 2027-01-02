@@ -78,7 +78,7 @@ static func mesh_for(team: int, detailed: bool) -> ArrayMesh:
 		b.box(Vector3(0, 0.27, 0.18), Vector3(0.2, 0.2, 0.1), c[2], k, B.TORSO)
 	# голова со срезанным углом визора
 	b.box(Vector3(0, 0.15, 0.0), Vector3(0.28, 0.27, 0.28), SKIN, k, B.HEAD)
-	b.box(Vector3(0, 0.235, 0.015), Vector3(0.32, 0.16, 0.31), c[0], k, B.HEAD)
+	b.box(Vector3(0, 0.235, 0.01), Vector3(0.32, 0.16, 0.31), c[0], k, B.HEAD)
 	b.box(Vector3(0, 0.32, 0.02), Vector3(0.26, 0.04, 0.24), c[1], k, B.HEAD)
 	b.box(Vector3(0, 0.16, -0.148), Vector3(0.29, 0.075, 0.03), VISOR, "metal", B.HEAD)
 	b.box(Vector3(-0.03, 0.205, -0.148), Vector3(0.22, 0.03, 0.03), VISOR, "metal", B.HEAD)

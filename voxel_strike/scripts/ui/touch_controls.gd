@@ -1,13 +1,14 @@
 class_name TouchControls extends Control
 ## Касания: каждый палец закреплён за своим действием до отпускания.
 signal layout_edited
+signal spectate_tap
 const LOOK := "look"
 const JOY := "joy"
 ## Кнопка: [угол, x, y, радиус]. Отступы от угла безопасной области.
 const BASE := {
 	"fire": ["R", 150, 225, 60], "jump": ["R", 62, 340, 38], "crouch": ["R", 64, 96, 38], "reload": ["R", 268, 92, 36],
-	"swap": ["R", 360, 64, 34], "scope": ["R", 268, 330, 38], "inspect": ["R", 448, 50, 26], "use": ["R", 420, 250, 46],
-	"screen": ["R", 330, 190, 32], "walk": ["L", 330, 60, 30], "fire_l": ["L", 90, 400, 44], "joy": ["L", 175, 175, 92]}
+	"swap": ["R", 360, 64, 34], "scope": ["R", 268, 330, 38], "inspect": ["R", 440, 142, 26], "use": ["R", 420, 250, 46],
+	"screen": ["R", 330, 190, 32], "walk": ["L", 330, 138, 30], "fire_l": ["L", 90, 400, 44], "joy": ["L", 175, 175, 92]}
 const ICONS := {
 	"fire": ["....##....", "...####...", "...####...", "...####...", "..######..", "..######..", "..######..", "..........", "..######..", "..######.."],
 	"jump": ["....##....", "...####...", "..######..", ".########.", "....##....", "....##....", "....##....", "..........", ".########.", "........"],
@@ -102,6 +103,9 @@ func _down(i: int, p: Vector2) -> void:
 		_undo.append((Settings.layouts.get(layout_key(), {}) as Dictionary).duplicate(true))
 		layout_edited.emit()
 		queue_redraw()
+		return
+	if rig.fighter and not rig.fighter.alive:
+		spectate_tap.emit()
 		return
 	if b == "":
 		var left := p.x < size.x * 0.42
@@ -206,6 +210,7 @@ static func icon(ci: CanvasItem, id: String, c: Vector2, size_px: float, col: Co
 			x += w
 
 func _draw() -> void:
+	if not editing and rig and rig.fighter and not rig.fighter.alive: return
 	for id: String in _pos:
 		var b: Dictionary = _pos[id]
 		if hidden_ids.get(id, false) and not editing: continue

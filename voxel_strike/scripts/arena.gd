@@ -140,6 +140,7 @@ func _on_died(info: Dictionary) -> void:
 	if f != player: fx.fragments(f.global_position, [col[0], col[1], col[2], col[3]], d)
 	if models.has(f): (models[f] as CharacterModel).visible = false
 	if f == player: rig.release_all()
+	controls.queue_redraw()
 
 func _process(dt: float) -> void:
 	var k := Engine.get_physics_interpolation_fraction()

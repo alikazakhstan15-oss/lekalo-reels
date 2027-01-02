@@ -1,0 +1,521 @@
+class_name MatchArena extends Arena
+## Матч «Перехват» 5×5 на «Волнорезе»: связывает правила, персонажей, ботов и интерфейс.
+signal rematch_requested
+const NICKS: Array[String] = ["Бриз", "Киль", "Румб", "Шкот", "Трап", "Гафель", "Леер", "Буй", "Склянка", "Бак"]
+const SCREEN_TIME := 5.0
+const SCREEN_IN := 0.35
+const SCREEN_OUT := 0.6
+const SCREEN_HALF := Vector2(2.0, 2.7)        ## полуширина и высота
+const PHASE_LABEL: Array[String] = ["Подготовка", "Активная фаза", "Передача", "Итог раунда", "Матч окончен"]
+var rules := MatchRules.new()
+var loadouts: Dictionary = {}
+var stats: Dictionary = {}
+var bots: Dictionary = {}
+var spectator_only := false        ## проверка: два состава ботов
+var difficulty := 1
+var match_seed := 1
+var carrier: Fighter
+var module_pos := Vector3.ZERO
+var module_term := ""
+var plan := "A"
+var use_t: Dictionary = {}
+var screens: Array[Dictionary] = []
+var _contacts: Array[Dictionary] = [{}, {}]
+var _module := Node3D.new()
+var _beacon := Node3D.new()
+var _beep := 0.0
+var _rng := RandomNumberGenerator.new()
+var _buy: BuyMenu
+var _menu: PauseMenu
+var _board: ScoreBoard
+var _minimap: Minimap
+var _holder := -1
+
+func _ready() -> void:
+	_rng.seed = match_seed
+	map = null
+	var m: Node3D = (load("res://scenes/maps/breakwater.scn") as PackedScene).instantiate()
+	add_child(m)
+	Stage.light(self)
+	Stage.water(self, Vector3(32, -1.5, -100), Vector2(360, 206))
+	super()
+	Sfx.ambient(true)
+	_make_module()
+	_make_beacon()
+	_make_pads()
+	for i in 10:
+		var team := i / 5
+		var is_player := i == 0 and not spectator_only
+		var nick := tr("Ты") if is_player else tr(NICKS[i]) + tr(" [бот]")
+		var f := add_fighter(team, nick, not is_player, 100 + i * 31 + match_seed)
+		f.is_bot = not is_player
+		loadouts[f] = Loadout.new()
+		stats[f] = {"kills": 0, "deaths": 0, "shots": 0, "hits": 0}
+		f.fired.connect(func(_s: Dictionary, h: Dictionary) -> void:
+			stats[f].shots += 1
+			if h.kind == "fighter": stats[f].hits += 1)
+		if not is_player:
+			var b := Bot.new()
+			add_child(b)
+			b.setup(self, f, i, difficulty)
+			bots[f] = b
+	if spectator_only: player = fighters[0]
+	else: set_player(fighters[0])
+	refresh_allies()
+	rules.phase_changed.connect(_on_phase)
+	rules.round_ended.connect(_on_round_end)
+	rules.match_ended.connect(_on_match_end)
+	if not spectator_only: _build_ui()
+	_begin_round()
+
+# ---------- интерфейс ----------
+func _build_ui() -> void:
+	var root := ui_root()
+	_minimap = Minimap.new()
+	_minimap.arena = self
+	root.add_child(_minimap)
+	var s := Ui.safe(root)
+	var h := Ui.hbox(6)
+	root.add_child(h)
+	h.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	h.offset_right = -s.z
+	h.offset_left = -s.z
+	h.offset_top = s.y
+	h.add_child(Ui.button("Купить", open_buy, false, 17, 44))
+	h.get_child(0).name = "Buy"
+	h.add_child(Ui.button("Меню", open_menu, false, 17, 44))
+	var score := Control.new()           # удержание счёта — таблица
+	root.add_child(score)
+	score.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	score.offset_left = -170
+	score.offset_right = 170
+	score.offset_bottom = 66
+	_board = ScoreBoard.new()
+	_board.arena = self
+	_board.visible = false
+	root.add_child(_board)
+	score.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton: _board.visible = e.pressed)
+	controls.spectate_tap.connect(func() -> void: if not player.alive: _next_spectate())
+	rig.screen_pressed.connect(func() -> void: place_screen(player))
+
+func open_buy() -> void:
+	if _buy or rules.phase != MatchRules.Phase.BUY: return
+	rig.set_active(false)
+	_buy = BuyMenu.new()
+	_buy.arena = self
+	ui_root().add_child(_buy)
+	_buy.closed.connect(func() -> void:
+		_buy = null
+		if _menu == null: rig.set_active(true))
+
+func open_menu() -> void:
+	if _menu or rules.phase == MatchRules.Phase.OVER: return
+	rig.set_active(false)
+	_menu = PauseMenu.new()
+	ui_root().add_child(_menu)
+	_menu.closed.connect(func() -> void:
+		_menu = null
+		if _buy == null: rig.set_active(true))
+	_menu.exit.connect(func() -> void: exit_requested.emit())
+
+# ---------- раунд ----------
+func role_side(team: int) -> int: return 0 if team == rules.attackers else 1
+
+func _begin_round() -> void:
+	plan = "A" if _rng.randf() < 0.5 else "B"
+	module_term = ""
+	use_t.clear()
+	_contacts = [{}, {}]
+	_holder = -1
+	for s in screens: (s.node as Node).queue_free()
+	screens.clear()
+	rig.release_all()
+	for f in fighters:
+		var l: Loadout = loadouts[f]
+		if rules.final_round: l.reset(MatchRules.FINAL_MONEY)
+		elif rules.is_reset_round(): l.reset(MatchRules.START_MONEY)
+		elif not f.alive: l.lose_items()
+		l.begin_round()
+		var side := role_side(f.team)
+		var base: Array = Breakwater.FINAL_SPAWNS[side] if rules.final_round else Breakwater.SPAWNS[side]
+		var i := fighters.find(f) % 5
+		f.spawn((base[0] as Vector3) + Vector3((i % 2) * 1.6 - 0.8, 0, (i - 2) * 1.7), base[1])
+		f.frozen = true
+		equip(f)
+		if bots.has(f):
+			(bots[f] as Bot).begin_round()
+			(bots[f] as Bot).buy(l)
+			equip(f)
+	carrier = null
+	if not rules.final_round:
+		var att := fighters.filter(func(f: Fighter) -> bool: return f.team == rules.attackers)
+		carrier = att[_rng.randi() % att.size()]
+	_beacon.visible = rules.final_round
+	if player and not spectator_only:
+		rig.spectate = null
+		controls.queue_redraw()
+		var att_side := player.team == rules.attackers
+		hud.show_banner(tr("Раунд %d") % rules.round_no if not rules.final_round else "РЕШАЮЩИЙ РАУНД", "Удержи маяк 8 секунд" if rules.final_round else ("Запусти передачу у терминала А или Б" if att_side else "Не дай запустить передачу"), 4.0)
+		if _menu == null: open_buy()
+
+func equip(f: Fighter) -> void:
+	var l: Loadout = loadouts[f]
+	f.weapons[0] = null
+	f.give("shtrih")
+	if l.primary != "": f.give(l.primary)
+
+func try_buy(item: String) -> bool:
+	if rules.phase != MatchRules.Phase.BUY or not loadouts[player].buy(item): return false
+	equip(player)
+	return true
+
+func refund() -> bool:
+	if rules.phase != MatchRules.Phase.BUY or not loadouts[player].refund(): return false
+	equip(player)
+	return true
+
+func _on_phase(p: int) -> void:
+	match p:
+		MatchRules.Phase.BUY: _begin_round()
+		MatchRules.Phase.ACTIVE:
+			for f in fighters: f.frozen = false
+			if _buy: _buy.close()
+			if not spectator_only: Sfx.play("beep", -6.0)
+		MatchRules.Phase.UPLINK:
+			_beep = 0.0
+			if not spectator_only:
+				hud.show_banner("Передача запущена", "Терминал А" if module_term == "A" else "Терминал Б", 2.4)
+				Sfx.play("planted", -4.0)
+
+func _on_round_end(team: int, reason: String) -> void:
+	use_t.clear()
+	for f in fighters: loadouts[f].earn(rules.award(f.team))
+	if spectator_only: return
+	hud.show_banner("Ничья" if team < 0 else ("Раунд за нами" if team == player.team else "Раунд за соперником"), reason, 4.2)
+	Sfx.play("win" if team == player.team else "lose", -6.0)
+
+func _on_match_end(team: int) -> void:
+	for f in fighters:
+		f.frozen = true
+		f.clear_input()
+	if spectator_only: return
+	if _buy: _buy.close()
+	if _menu: _menu.close()
+	rig.set_active(false)
+	hud.visible = false
+	_minimap.visible = false
+	crosshair.process_mode = Node.PROCESS_MODE_DISABLED
+	crosshair.visible = false
+	var s: Dictionary = stats[player]
+	var d := Time.get_date_dict_from_system()
+	Settings.add_match({"date": "%02d.%02d" % [d.day, d.month], "won": 2 if team < 0 else (1 if team == player.team else 0), "score": "%d:%d" % [rules.score[player.team], rules.score[1 - player.team]], "kills": s.kills, "deaths": s.deaths, "shots": s.shots, "hits": s.hits})
+	var r := ResultsPanel.new()
+	r.arena = self
+	ui_root().add_child(r)
+	r.again.connect(func() -> void: rematch_requested.emit())
+	r.leave.connect(func() -> void: exit_requested.emit())
+
+func alive_counts() -> Array[int]:
+	var n: Array[int] = [0, 0]
+	for f in fighters: if f.alive: n[f.team] += 1
+	return n
+
+func _on_died(info: Dictionary) -> void:
+	super(info)
+	var v: Fighter = info.victim
+	stats[v].deaths += 1
+	if info.from: stats[info.from].kills += 1
+	if info.from: hud.add_feed(info.from.display_name, info.from.team, WeaponData.get_by_id(info.weapon).title, v.display_name, v.team, info.zone == "head")
+	if v == carrier: _drop_module()
+	use_t.erase(v)
+	if v == player or v == rig.spectate: _next_spectate()
+
+func _next_spectate() -> void:
+	if spectator_only: return
+	var al := fighters.filter(func(f: Fighter) -> bool: return f.alive and f.team == player.team)
+	if al.is_empty(): al = fighters.filter(func(f: Fighter) -> bool: return f.alive)
+	rig.spectate = al[(al.find(rig.spectate) + 1) % al.size()] if not al.is_empty() else null
+
+# ---------- модуль и терминалы ----------
+func _drop_module() -> void:
+	module_pos = carrier.global_position
+	carrier = null
+
+func in_terminal(f: Fighter, name_filter := "") -> String:
+	for k: String in Breakwater.TERMINALS:
+		if name_filter != "" and k != name_filter: continue
+		var v: Vector3 = f.global_position - Breakwater.TERMINALS[k]
+		if Vector2(v.x, v.z).length() < Breakwater.ZONE_R and absf(v.y) < 1.5: return k
+	return ""
+
+func can_use(f: Fighter) -> String:
+	if not f.alive or f.frozen: return ""
+	if rules.phase == MatchRules.Phase.ACTIVE and f == carrier and in_terminal(f) != "": return "plant"
+	if rules.phase == MatchRules.Phase.UPLINK and f.team == rules.defenders() and in_terminal(f, module_term) != "": return "defuse"
+	return ""
+
+func _interact(dt: float) -> void:
+	for f in fighters:
+		var on: bool = (bots[f] as Bot).want_use if bots.has(f) else rig.use_held
+		var what := can_use(f) if on else ""
+		if bots.has(f): (bots[f] as Bot).using = what != ""
+		if models.has(f): (models[f] as CharacterModel).action_t = move_toward((models[f] as CharacterModel).action_t, 1.0 if what != "" else 0.0, dt * 6.0)
+		if what == "":
+			use_t.erase(f)
+			continue
+		var u: Dictionary = use_t.get(f, {"what": what, "t": 0.0})
+		if u.what != what: u = {"what": what, "t": 0.0}
+		u.t += dt
+		use_t[f] = u
+		if what == "plant" and u.t >= MatchRules.PLANT_TIME:
+			module_term = in_terminal(f)
+			if rules.activate_uplink(): carrier = null
+			use_t.clear()
+			return
+		if what == "defuse" and u.t >= MatchRules.DEFUSE_TIME:
+			rules.disable_uplink()
+			use_t.clear()
+			return
+
+func _physics_process(dt: float) -> void:
+	if rules.phase == MatchRules.Phase.OVER: return
+	_interact(dt)
+	if rules.phase == MatchRules.Phase.ACTIVE and carrier == null and not rules.final_round:
+		for f in fighters:
+			if f.alive and f.team == rules.attackers and f.global_position.distance_to(module_pos) < 1.1:
+				carrier = f
+				if f == player: Sfx.play("ui_ok", -4.0)
+				break
+	if rules.final_round and rules.phase == MatchRules.Phase.ACTIVE:
+		var inside := [false, false]
+		for f in fighters:
+			if f.alive and Vector2(f.global_position.x - Breakwater.BEACON.x, f.global_position.z - Breakwater.BEACON.z).length() < Breakwater.BEACON_R: inside[f.team] = true
+		_holder = -1 if inside[0] == inside[1] else (0 if inside[0] else 1)
+	rules.step(dt, alive_counts(), _holder)
+	for s in screens.duplicate():
+		s.t += dt
+		(s.mat as ShaderMaterial).set_shader_parameter("t", s.t)
+		if s.t > SCREEN_IN + SCREEN_TIME + SCREEN_OUT:
+			(s.node as Node).queue_free()
+			screens.erase(s)
+	if rules.phase == MatchRules.Phase.UPLINK:
+		_beep -= dt
+		if _beep <= 0.0:
+			_beep = clampf(rules.timer / 24.0, 0.16, 1.0)
+			Sfx.play_at("beep", Breakwater.TERMINALS[module_term] + Vector3.UP, 2.0, 1.0, 45.0)
+
+# ---------- «Ширма» ----------
+func nearest_pad(f: Fighter) -> int:
+	for i in Breakwater.SCREENS.size():
+		if f.global_position.distance_to(Breakwater.SCREENS[i][0]) < 3.0: return i
+	return -1
+
+func place_screen(f: Fighter) -> bool:
+	var l: Loadout = loadouts[f]
+	var i := nearest_pad(f)
+	if not l.screen or i < 0 or not f.alive or f.frozen: return false
+	for s in screens: if s.i == i: return false
+	l.screen = false
+	var b := BoxMesh.new()
+	b.size = Vector3(SCREEN_HALF.x * 2, SCREEN_HALF.y, 0.12)
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform float t = 0.0;
+varying vec3 p;
+float h(vec2 v){ return fract(sin(dot(v,vec2(12.9,78.2)))*43758.5); }
+void vertex(){ p = VERTEX; }
+void fragment(){
+	vec2 g = floor(vec2(p.x+p.z,p.y)*8.0);
+	float n = h(g);
+	float up = (p.y+1.35)/2.7;
+	if (n > clamp(t/0.35,0.0,1.0)) discard;
+	float o = clamp((t-5.35)/0.6,0.0,1.0);
+	if (o > 0.0 && up + n*0.35 > 1.36 - o*1.4) discard;
+	ALBEDO = mix(vec3(0.05,0.33,0.34),vec3(0.18,0.62,0.56),step(0.5,h(g+7.0))*0.6+up*0.3);
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	b.material = m
+	var n := MeshInstance3D.new()
+	n.mesh = b
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	var pad: Array = Breakwater.SCREENS[i]
+	n.position = pad[0] + Vector3.UP * SCREEN_HALF.y * 0.5
+	n.rotation.y = PI / 2 if pad[1] == 1 else 0.0
+	screens.append({"i": i, "t": 0.0, "node": n, "mat": m})
+	Sfx.play_at("screen", n.position, 3.0)
+	return true
+
+## Непрозрачная «Ширма» перекрывает видимость на том же интервале, что и на экране.
+func screen_blocks(a: Vector3, b: Vector3) -> bool:
+	for s in screens:
+		if s.t < SCREEN_IN or s.t > SCREEN_IN + SCREEN_TIME: continue
+		var pad: Array = Breakwater.SCREENS[s.i]
+		var ax := 0 if pad[1] == 1 else 2
+		var c: Vector3 = pad[0]
+		var d := b[ax] - a[ax]
+		if absf(d) < 0.001: continue
+		var k := (c[ax] - a[ax]) / d
+		if k <= 0.0 or k >= 1.0: continue
+		var p := a.lerp(b, k)
+		if absf(p[2 - ax] - c[2 - ax]) < SCREEN_HALF.x and p.y > c.y and p.y < c.y + SCREEN_HALF.y: return true
+	return false
+
+# ---------- задачи ботов ----------
+func report(team: int, pos: Vector3, t: float) -> void:
+	_contacts[team] = {"pos": pos, "t": t}
+
+func _pick(a: Array, i: int) -> Vector3: return a[i % a.size()]
+
+func direct(b: Bot) -> void:
+	var f := b.f
+	b.want_use = false
+	if rules.phase == MatchRules.Phase.ROUND_END: return
+	var i := b.index % 5
+	if rules.final_round:
+		var a := b.index * 1.3
+		b.goal_face = Breakwater.BEACON + Vector3(cos(a), 0, sin(a)) * 9.0
+		b.go(Breakwater.BEACON + Vector3(cos(a) * 1.5, 0, sin(a) * 1.0))
+		return
+	if loadouts[f].screen and nearest_pad(f) >= 0 and (b.target_visible or rules.phase == MatchRules.Phase.UPLINK): place_screen(f)
+	if rules.phase == MatchRules.Phase.UPLINK:
+		var tp: Vector3 = Breakwater.TERMINALS[module_term]
+		if f.team == rules.defenders():
+			b.goal_face = tp
+			if _nearest_to(tp, f.team) == f:
+				b.go(tp + Vector3(0, 0, 1.0 if module_term == "A" else -1.0))
+				if in_terminal(f, module_term) != "" and (not b.target_visible or rules.timer < 5.0): b.want_use = true
+			else: b.go(tp + Vector3(cos(i * 1.6), 0, sin(i * 1.6)) * 3.6)
+		else:
+			var hold: Array = Breakwater.HOLD_A if module_term == "A" else Breakwater.HOLD_B
+			b.goal_face = tp
+			b.go(_pick(hold, i))
+		return
+	var c: Dictionary = _contacts[f.team]
+	if f.team == rules.attackers:
+		if carrier == null and _nearest_to(module_pos, f.team) == f:
+			b.route = [Vector3.INF]
+			b.go(module_pos)
+			b.goal_face = module_pos
+			return
+		var late := rules.timer < 32.0
+		if MatchRules.ACTIVE_TIME - rules.timer < b.wait_until and not b.target_visible:
+			b.goal_face = Vector3(20, 0, 20.5)
+			b.go(Breakwater.SPAWNS[0][0] + Vector3(2.5, 0, (i - 2) * 1.6))
+			return
+		if b.route.is_empty():
+			var r: Array = Breakwater.ROUTES[plan][i % 3]
+			b.route = r.duplicate()
+		while b.route.size() > 0 and (b.route[0] == Vector3.INF or f.global_position.distance_to(b.route[0]) < 2.6 or late): b.route.pop_front()
+		if b.route.size() > 0:
+			b.goal_face = Breakwater.TERMINALS[plan]
+			b.go(b.route[0])
+			return
+		b.route = [Vector3.INF]
+		var t: Vector3 = Breakwater.TERMINALS[plan]
+		if f == carrier:
+			b.go(t + Vector3(0, 0, 1.0 if plan == "A" else -1.0))
+			b.goal_face = t
+			if in_terminal(f) != "" and not b.target_visible: b.want_use = true
+		else:
+			b.go(_pick(Breakwater.HOLD_A if plan == "A" else Breakwater.HOLD_B, i))
+			b.goal_face = Vector3(56, 0, 24)
+	else:
+		var spot: Vector3
+		var face: Vector3
+		i = (i + rules.round_no * 2 + match_seed) % 5
+		if i == 4 and rules.timer < MatchRules.ACTIVE_TIME - 9.0: i = (rules.round_no + match_seed) % 4       # середина отходит к терминалу
+		if i < 2:
+			spot = Breakwater.HOLD_A[(i + rules.round_no) % 4]
+			face = Vector3(30, 0, 9)
+		elif i < 4:
+			spot = Breakwater.HOLD_B[(i + rules.round_no) % 4]
+			face = Vector3(33, 0, 38)
+		else:
+			spot = Breakwater.HOLD_MID[rules.round_no % 3]
+			face = Vector3(18, 0, 20.5)
+		# перегруппировка по сообщению союзника
+		if not c.is_empty() and b._t - c.t < 6.0:
+			if i == 4 or (i % 2 == 1 and spot.distance_to(c.pos) > 22.0):      # помощь соседнему терминалу
+				var near: Array = Breakwater.HOLD_A if c.pos.z < 24.0 else Breakwater.HOLD_B
+				spot = near[(i + 2) % 4]
+			face = c.pos
+		b.goal_face = face
+		b.go(spot)
+
+func _nearest_to(p: Vector3, team: int) -> Fighter:
+	var best: Fighter = null
+	var d := 1e9
+	for f in fighters:
+		if f.alive and f.team == team and f.is_bot:
+			var x := f.global_position.distance_to(p) - (1.5 if use_t.has(f) else 0.0)
+			if x < d:
+				d = x
+				best = f
+	return best
+
+# ---------- картинка ----------
+func _make_module() -> void:
+	var b := BoxBuilder.new()
+	b.box(Vector3(0, 0.14, 0), Vector3(0.46, 0.28, 0.3), Color("2e3a42"))
+	b.box(Vector3(0, 0.15, 0), Vector3(0.48, 0.07, 0.32), Color("f4b551"))
+	b.box(Vector3(0.14, 0.36, 0), Vector3(0.03, 0.2, 0.03), Color("8496a0"))
+	b.box(Vector3(-0.1, 0.3, 0), Vector3(0.14, 0.05, 0.12), Color("60d0c2"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.commit()
+	_module.add_child(mi)
+	add_child(_module)
+
+func _make_beacon() -> void:
+	var b := BoxBuilder.new()
+	b.box(Vector3(0, 0.05, 0), Vector3(1.0, 0.1, 1.0), Color("2e3a42"))
+	b.box(Vector3(0, 0.7, 0), Vector3(0.24, 1.3, 0.24), Color("efe6d2"))
+	b.box(Vector3(0, 0.7, 0), Vector3(0.26, 0.2, 0.26), Color("317c77"))
+	b.box(Vector3(0, 1.45, 0), Vector3(0.4, 0.3, 0.4), Color("f4b551"))
+	for i in 24:
+		var a := i * TAU / 24
+		b.box(Vector3(cos(a), 0.01, sin(a)) * Vector3(Breakwater.BEACON_R, 1, Breakwater.BEACON_R), Vector3(0.3, 0.03, 0.3), Color("f4b551"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.commit()
+	_beacon.add_child(mi)
+	_beacon.position = Breakwater.BEACON
+	add_child(_beacon)
+
+func _make_pads() -> void:
+	var b := BoxBuilder.new()
+	for p: Array in Breakwater.SCREENS:
+		for i in 8:
+			var o := Vector3((i - 3.5) * 0.5, 0.012, 0)
+			b.box((p[0] as Vector3) + (Vector3(0, 0.012, o.x) if p[1] == 1 else o), Vector3(0.25, 0.02, 0.25), Color("60d0c2"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+func _process(dt: float) -> void:
+	super(dt)
+	_module.visible = not rules.final_round and (carrier == null or carrier != player)
+	if module_term != "": _module.position = Breakwater.TERMINALS[module_term] + Vector3(0, 1.0, 0.1)
+	elif carrier:
+		_module.position = carrier.prev_pos.lerp(carrier.global_position, Engine.get_physics_interpolation_fraction()) + Basis(Vector3.UP, carrier.cmd_yaw) * Vector3(0, 0.95, 0.34)
+		_module.rotation.y = carrier.cmd_yaw
+	else: _module.position = module_pos
+	if spectator_only: return
+	hud.info = {"score": rules.score, "time": rules.timer, "alive": alive_counts(), "phase": rules.phase, "label": PHASE_LABEL[rules.phase] if not (rules.final_round and rules.phase == 1) else "Удержание маяка", "money": loadouts[player].money, "carrier": carrier == player, "spectate": rig.spectate.display_name if not player.alive and rig.spectate else ""}
+	if rig.spectate and not rig.spectate.alive: _next_spectate()
+	var what := can_use(player)
+	controls.set_hidden("use", what == "")
+	controls.set_hidden("screen", not (loadouts[player].screen and nearest_pad(player) >= 0))
+	var u: Dictionary = use_t.get(player, {})
+	var pr: float = 0.0 if u.is_empty() else u.t / (MatchRules.PLANT_TIME if u.what == "plant" else MatchRules.DEFUSE_TIME)
+	if pr != controls.use_progress:
+		controls.use_progress = pr
+		controls.queue_redraw()
+	hud.hint = {"plant": "Удерживай действие: запуск передачи", "defuse": "Удерживай действие: отключение", "": ""}[what]
+	if rules.final_round and rules.phase == MatchRules.Phase.ACTIVE: hud.hint = tr("Маяк: мы %.1f с   соперник %.1f с") % [rules.hold_time[player.team], rules.hold_time[1 - player.team]]
+	var bb: Node = ui_root().find_child("Buy", true, false)
+	if bb: (bb as Control).visible = rules.phase == MatchRules.Phase.BUY

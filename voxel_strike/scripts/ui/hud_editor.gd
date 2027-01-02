@@ -16,10 +16,10 @@ func _ready() -> void:
 	add_child(_c)
 	var p := PanelContainer.new()
 	add_child(p)
-	p.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	p.custom_minimum_size.x = 640
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.offset_top = 8
-	p.custom_minimum_size.x = 640
 	var v := Ui.vbox(6)
 	p.add_child(v)
 	_name = Ui.label("Перетащи кнопку пальцем", 18, Ui.TEAL)

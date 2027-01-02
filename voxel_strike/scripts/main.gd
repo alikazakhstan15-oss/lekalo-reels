@@ -3,6 +3,8 @@ extends Node
 var _world: Node
 var _ui: Control
 var _layer := CanvasLayer.new()
+var _slow := 0.0
+var _cool := 6.0
 
 func _ready() -> void:
 	Input.use_accumulated_input = false
@@ -10,6 +12,18 @@ func _ready() -> void:
 	_layer.layer = 5
 	add_child(_layer)
 	show_menu.call_deferred()
+
+## Автоснижение: если кадр стабильно не укладывается в бюджет, уменьшает только разрешение 3D.
+## Обратно само не поднимает, поэтому качество не скачет. Сохранённая настройка не меняется.
+func _process(dt: float) -> void:
+	if not Settings.flag("auto_quality") or not (_world is Arena) or not OS.has_feature("mobile"): return
+	_cool -= dt
+	var budget := 1.0 / maxf(Engine.max_fps, 30.0)
+	_slow = clampf(_slow + (dt if dt > budget * 1.25 else -dt * 0.7), 0.0, 4.0)
+	if _slow > 2.5 and _cool <= 0.0:
+		_slow = 0.0
+		_cool = 8.0
+		get_viewport().scaling_3d_scale = maxf(0.55, get_viewport().scaling_3d_scale - 0.1)
 
 func _clear() -> void:
 	for n: Node in [_world, _ui]:
@@ -41,7 +55,14 @@ func start_range(weapon := "rif") -> void:
 	r.match_requested.connect(start_match, CONNECT_DEFERRED)
 
 func start_match() -> void:
-	start_range("rif")
+	_clear()
+	var a := MatchArena.new()
+	a.difficulty = Settings.idx("difficulty")
+	a.match_seed = randi() % 100000
+	_world = a
+	add_child(a)
+	a.exit_requested.connect(show_menu, CONNECT_DEFERRED)
+	a.rematch_requested.connect(start_match, CONNECT_DEFERRED)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

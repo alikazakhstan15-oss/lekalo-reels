@@ -46,8 +46,7 @@ func _process(dt: float) -> void:
 		queue_redraw()
 
 func team_color(t: int) -> Color:
-	var c: Color = CharacterModel.TEAMS[Settings.idx("team_color")][t][0]
-	return c.lightened(0.35)
+	return [[Color("86b8ea"), Color("f2b95e")], [Color("5fd6cf"), Color("ffc658")], [Color("eef2f3"), Color("f0857a")]][Settings.idx("team_color")][t]
 
 func _panel(r: Rect2, a := 0.66) -> void:
 	draw_rect(Rect2(r.position + Vector2(0, 4), r.size - Vector2(0, 8)), Color(Ui.GRAPHITE, a))
@@ -64,7 +63,7 @@ func _draw() -> void:
 	# патроны
 	if p.alive and p.weapon():
 		var w := p.weapon()
-		var bx := cx + 116
+		var bx := cx + 62
 		var by := size.y - s.w - 34
 		_panel(Rect2(bx - 74, by - 26, 190, 52))
 		Ui.draw_digits(self, str(w.mag), Vector2(bx - 38, by), roundi(34 * k), Ui.RED if w.mag <= w.data.magazine / 4 else Ui.MILK)
@@ -104,6 +103,7 @@ func _match_hud(s: Vector4, cx: float, k: float) -> void:
 			draw_rect(Rect2(x - 29 + n * 12, s.y + 42, 9, 9), team_color(t) if on else Color(1, 1, 1, 0.15))
 	# здоровье и баланс
 	var by := size.y - s.w - 34
+	cx -= 54
 	_panel(Rect2(cx - 226, by - 26, 176, 52))
 	var hp: int = p.health
 	draw_rect(Rect2(cx - 207, by - 11, 6, 18), Ui.TEAL if hp > 30 else Ui.RED)
@@ -111,8 +111,10 @@ func _match_hud(s: Vector4, cx: float, k: float) -> void:
 	Ui.draw_digits(self, str(hp), Vector2(cx - 158, by), roundi(34 * k), Ui.MILK if hp > 30 else Ui.RED)
 	Ui.text(self, Vector2(cx - 62, by + 8), str(info.money), roundi(20 * k), Ui.AMBER, HORIZONTAL_ALIGNMENT_RIGHT)
 	draw_rect(Rect2(cx - 218, by + 20, 160 * hp / 100.0, 3), Ui.TEAL if hp > 30 else Ui.RED)
-	if info.get("carrier", false): Ui.text(self, Vector2(cx, by - 36), tr("Модуль связи у тебя"), 18, Ui.AMBER, HORIZONTAL_ALIGNMENT_CENTER)
-	if info.get("spectate", "") != "": Ui.text(self, Vector2(cx, size.y - s.w - 84), tr("Наблюдение: ") + info.spectate, 20, Ui.MILK, HORIZONTAL_ALIGNMENT_CENTER)
+	if info.get("carrier", false):
+		_panel(Rect2(cx - 56, s.y + 62, 220, 28))
+		Ui.text(self, Vector2(cx + 54, s.y + 82), tr("Модуль связи у тебя"), 17, Ui.AMBER, HORIZONTAL_ALIGNMENT_CENTER)
+	if info.get("spectate", "") != "": Ui.text(self, Vector2(cx + 54, size.y - s.w - 84), tr("Наблюдение: ") + info.spectate, 20, Ui.MILK, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _feed(s: Vector4) -> void:
 	var y := s.y + 72

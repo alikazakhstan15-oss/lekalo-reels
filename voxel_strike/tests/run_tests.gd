@@ -32,8 +32,8 @@ func _ready() -> void:
 	_weapons()
 	_rules()
 	_data()
-	await _physics()
-	for m in ["_bots_map", "_full_match"]:
+	if OS.get_cmdline_user_args().is_empty(): await _physics()
+	for m: String in (["_bots_map", "_sessions"] if OS.get_cmdline_user_args().is_empty() else ["_full_match"]):
 		if has_method(m): await call(m)
 	print("ИТОГ: пройдено %d, ошибок %d" % [ok, bad])
 	get_tree().quit(1 if bad else 0)
@@ -272,3 +272,112 @@ func _drag_ev(i: int, p: Vector2, rel: Vector2) -> void:
 	e.relative = rel
 	e.screen_relative = rel
 	get_viewport().push_input(e, true)
+
+func _path_len(map: RID, a: Vector3, b: Vector3) -> float:
+	var p := NavigationServer3D.map_get_path(map, a, b, true)
+	var l := 0.0
+	for i in range(1, p.size()): l += p[i].distance_to(p[i - 1])
+	return l if p.size() > 1 and p[-1].distance_to(b) < 1.0 else -1.0
+
+func _bots_map() -> void:
+	print("Карта")
+	var m: Node3D = load("res://scenes/maps/breakwater.scn").instantiate()
+	add_child(m)
+	await steps(6)
+	var nav := get_viewport().find_world_3d().navigation_map
+	nav = (m.get_node("Nav") as NavigationRegion3D).get_navigation_map()
+	for i in 300:          # синхронизация карты идёт в фоне
+		if _path_len(nav, Vector3(6.5, 0, 24.5), Vector3(32, 0, 20)) > 0.0: break
+		OS.delay_msec(5)
+		await steps(1)
+	await steps(4)
+	var pts: Array = [Breakwater.BEACON, Breakwater.TERMINALS.A + Vector3(0, 0, 1), Breakwater.TERMINALS.B - Vector3(0, 0, 1)]
+	pts.append_array(Breakwater.HOLD_A + Breakwater.HOLD_B + Breakwater.HOLD_MID)
+	for k: String in Breakwater.ROUTES: for r: Array in Breakwater.ROUTES[k]: pts.append_array(r)
+	for s: Array in Breakwater.SCREENS: pts.append(s[0])
+	var fail := []
+	for side: Array in Breakwater.SPAWNS:
+		for p: Vector3 in pts:
+			if _path_len(nav, side[0], p) < 0.0 or _path_len(nav, p, side[0]) < 0.0: fail.append(p)
+	check("все точки достижимы с обеих баз и обратно", fail.is_empty(), str(fail))
+	var da := _path_len(nav, Breakwater.FINAL_SPAWNS[0][0], Breakwater.BEACON)
+	var db := _path_len(nav, Breakwater.FINAL_SPAWNS[1][0], Breakwater.BEACON)
+	check("решающий раунд: равные пути к маяку (%.1f / %.1f)" % [da, db], absf(da - db) < 1.0)
+	print("  пути: атака A %.0f B %.0f, защита A %.0f B %.0f" % [_path_len(nav, Breakwater.SPAWNS[0][0], pts[1]), _path_len(nav, Breakwater.SPAWNS[0][0], pts[2]), _path_len(nav, Breakwater.SPAWNS[1][0], pts[1]), _path_len(nav, Breakwater.SPAWNS[1][0], pts[2])])
+	var los := 0
+	var space := get_viewport().find_world_3d().direct_space_state
+	for ax in range(3, 12, 2):
+		for az in range(19, 31, 2):
+			for bz in range(19, 31, 2):
+				for bx in range(53, 62, 3):
+					if Ballistics.ray(space, Vector3(ax, 1.6, az), Vector3(bx, 1.6, bz), 1).is_empty(): los += 1
+	check("базы не простреливаются на старте", los == 0, str(los))
+	# ногами через канал в обе стороны
+	var f := _fighter(Vector3(24.5, 0, 39.5), -PI / 2)
+	f.cmd_move = Vector2(0, 1)
+	await steps(260)
+	check("канал: запад → восток", f.global_position.x > 40.0, str(f.global_position))
+	f.spawn(Vector3(41.5, 0, 39.5), PI / 2)
+	f.cmd_move = Vector2(0, 1)
+	await steps(260)
+	check("канал: восток → запад", f.global_position.x < 25.8, str(f.global_position))
+	f.queue_free(); m.queue_free()
+	await steps(2)
+
+func _full_match() -> void:
+	print("Матч ботов")
+	var a := MatchArena.new()
+	a.spectator_only = true
+	var arg := OS.get_cmdline_user_args()
+	a.match_seed = int(arg[0]) if arg.size() > 0 else 5
+	add_child(a)
+	a.rules.round_ended.connect(func(t: int, r: String) -> void: print("  раунд %d: команда %d, %s, живы %s" % [a.rules.round_no, t, r, a.alive_counts()]))
+	var n := 0
+	var t0 := Time.get_ticks_usec()
+	while a.rules.phase != MatchRules.Phase.OVER and n < 60 * 800:
+		n += 1
+		await get_tree().physics_frame
+	check("два состава ботов закончили матч, счёт %s" % [a.rules.score], a.rules.phase == MatchRules.Phase.OVER)
+	print("  шагов %d, среднее на шаг %.2f мс" % [n, (Time.get_ticks_usec() - t0) / 1000.0 / n])
+	var sh := 0
+	var hi := 0
+	for s: Dictionary in a.stats.values(): sh += s.shots; hi += s.hits
+	print("  выстрелов %d, попаданий %d" % [sh, hi])
+	a.queue_free()
+	await steps(3)
+
+func _sessions() -> void:
+	print("9. Повторные матчи и перезапуск")
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await steps(5)
+	var base := 0
+	var same := true
+	for i in 3:
+		main.start_match()
+		await steps(30)
+		var n := get_tree().get_node_count()
+		if i == 0: base = n
+		same = same and absi(n - base) <= 2 and main._world.fighters.size() == 10 and main._world.bots.size() == 9
+		var r: MatchRules = main._world.rules
+		r.phase = MatchRules.Phase.ACTIVE
+		r.score = [3, 1]
+		r.end_round(0, "Время вышло")
+		for k in 310: await get_tree().physics_frame
+		same = same and r.phase == MatchRules.Phase.OVER
+		if i == 1:
+			main.show_menu()
+			await steps(5)
+	check("три матча подряд без дублей узлов и ботов", same, str(base))
+	main.queue_free()
+	Settings.put("lang", 1)
+	Settings.crosshair_id = 2
+	Settings.layouts = {"l0": {"fire": [200.0, 200.0, 1.2, 0.5]}}
+	Settings.save()
+	Settings.v["lang"] = 0
+	Settings.layouts = {}
+	Settings.crosshair_id = 0
+	Settings.load_file()
+	check("язык, прицел и раскладка сохраняются", Settings.idx("lang") == 1 and Settings.crosshair_id == 2 and Settings.layouts.l0.fire[2] == 1.2)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.PATH))
+	await steps(3)
