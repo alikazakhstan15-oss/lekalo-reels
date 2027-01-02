@@ -19,7 +19,7 @@ static func table(ci: Control, arena: MatchArena, o: Vector2, w: float) -> void:
 			var s: Dictionary = arena.stats[f]
 			var col := Ui.AMBER if f == arena.player else (Ui.MILK if f.alive else Color("7b8b94"))
 			Ui.text(ci, Vector2(o.x + 20, y), f.display_name, 19, col)
-			var v := [str(s.kills), str(s.deaths), str(s.assists), "%d%%" % MatchStats.share(s.heads, s.kills) if s.kills > 0 else "—", str(roundi(MatchStats.per_round(s, "damage"))) if s.rounds > 0 else "—", "%.2f" % MatchStats.rating(s) if s.rounds > 0 else "—", "★%d" % s.mvp if s.mvp > 0 else ""]
+			var v := [str(s.kills), str(s.deaths), str(s.assists), "%d%%" % MatchStats.share(s.heads, s.kills) if s.kills > 0 else "—", str(roundi(MatchStats.per_round(s, "damage"))) if s.rounds > 0 else "—", "%.2f" % MatchStats.rating(s) if s.rounds > 0 else "—", str(s.mvp)]
 			for k in v.size(): Ui.text(ci, Vector2(o.x + cols[k][1], y), v[k], 18, col, HORIZONTAL_ALIGNMENT_RIGHT)
 			y += 30
 		y += 14
