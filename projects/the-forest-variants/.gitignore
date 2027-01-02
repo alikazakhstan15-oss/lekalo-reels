@@ -1,0 +1,11 @@
+*.mp4
+*.webm
+*.jpg
+*.png
+*.wav
+audio/r*.txt
+*/audio/r*.txt
+*/assets/
+assets/fonts/004.ttf
+.hyperframes
+__pycache__
