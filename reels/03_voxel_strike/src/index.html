@@ -1,0 +1,191 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:RC;src:url(../../fonts/RobotoCondensed.ttf);font-weight:100 900}
+@font-face{font-family:IN;src:url(../../fonts/Inter.ttf);font-weight:100 900}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1920px;overflow:hidden;background:#123;position:relative}
+.a{position:absolute}.s{position:absolute;inset:0}
+.w{position:absolute;white-space:nowrap;display:flex;transform-origin:50% 50%;perspective:1400px}
+.l{position:relative;display:inline-block;white-space:pre}.l b,.l i{font-style:normal;font-weight:inherit;display:block}
+.l i{position:absolute;left:0;top:0}
+.hit{font:900 300px/1 RC;letter-spacing:-6px}
+.ans{font:800 200px/1.1 IN;letter-spacing:-10px;font-optical-sizing:auto}
+.lit{font:700 100px/1.2 IN;letter-spacing:-4px}
+#phone{width:1184px;height:576px;left:-52px;top:760px;position:absolute;transform-style:preserve-3d}
+.body{position:absolute;inset:-26px -44px;border-radius:84px;background:linear-gradient(135deg,#555c66,#15181d 30%,#08090b 70%,#3b414a);box-shadow:-3px -3px 0 #cfd8e2,14px 16px 0 #07080a,30px 46px 70px #0009}
+.scr{position:absolute;inset:0;border-radius:44px;overflow:hidden;background:#000}
+.bub{position:absolute;font:700 50px/1.2 IN;letter-spacing:-1.5px;padding:24px 34px;border-radius:38px;color:#fff;white-space:nowrap}
+.card{position:absolute;left:110px;width:760px;height:190px;border-radius:50px;background:linear-gradient(160deg,#34383f,#101216 60%);box-shadow:-2px -2px 0 #9aa4b0,10px 12px 0 #050607,24px 34px 50px #0008;color:#fff;font:700 120px/190px IN;letter-spacing:-5px}
+.card span{position:absolute;left:210px;top:0;transform-origin:0 50%;white-space:nowrap}
+.card em{position:absolute;left:36px;top:30px;width:130px;height:130px;border-radius:36px;background:linear-gradient(#e00004,#6a0003);font:900 100px/130px IN;text-align:center;letter-spacing:0;font-style:normal}
+
+.nar{font:700 200px/1 IN;letter-spacing:-9px;color:#fff;white-space:nowrap;position:absolute;left:50%;top:50%}
+.cd{position:absolute;border-radius:56px;overflow:hidden;background:#111;box-shadow:-3px -3px 0 #ffffffb0,0 26px 50px #000a}
+.cd canvas{position:absolute;inset:0;width:100%;height:100%}
+.cd p{position:absolute;left:0;right:0;bottom:26px;text-align:center;font:900 92px/1 RC;letter-spacing:-2px;color:#fff;text-shadow:0 5px 0 #0008,0 0 24px #000c;transform:scaleY(1.45)}
+.rb{position:absolute;text-align:center;border-radius:34px;background:#1c1f26;color:#b06cff;font:700 54px/130px IN;width:150px;height:130px;top:560px}
+</style><body>
+<svg width=0 height=0 style="position:absolute"><filter id=ab color-interpolation-filters=sRGB x=0 y=0 width=1 height=1><feColorMatrix in=SourceGraphic values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result=r /><feOffset in=r id=ar dx=0 result=r2 /><feColorMatrix in=SourceGraphic values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" result=c /><feOffset in=c id=ac dx=0 result=c2 /><feBlend in=r2 in2=c2 mode=screen /></filter></svg>
+<div class=s id=W><div class=s id=bg><img class=a id=sky src=../../02_voxel_strike/assets/sky.jpg style="left:-60px;top:-120px;width:1420px;height:1750px"><img class=a id=hl src=../../02_voxel_strike/assets/hills.png style="left:-110px;top:620px"></div>
+<div class=s id=sc></div></div>
+<div class=s id=dk style="background:#000;opacity:0"></div><div class=s id=top></div>
+<div class=s id=vig style="background:radial-gradient(ellipse 78% 66% at 50% 46%,#0000 48%,#00060fc8 118%)"></div>
+<div class=s id=fl style="background:#fff;opacity:0"></div>
+<div class=a id=i1 style="left:0;width:1080px;background:#fff;mix-blend-mode:difference"></div>
+<script>
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),eo=x=>x>=1?1:1-2**(-10*cl(x)),p=(t,a,d)=>cl((t-a)/d),E=(t,a,d)=>eo(p(t,a,d)),mix=(a,b,k)=>a+(b-a)*k
+const back=x=>{x=cl(x);return 1+2.2*(x-1)**3+1.2*(x-1)**2},inn=x=>cl(x)**3
+const sc=document.getElementById('sc'),$=i=>document.getElementById(i)
+function el(c,css,par=sc,h=''){const e=document.createElement('div');e.className=c;e.style.cssText=css;e.innerHTML=h;par.append(e);return e}
+const REDS=['#a30006','#c23a36','#930004','#bd1633','#a8060c','#8b0008'],TL=[-5,4,-7,8,-4,6,-6]
+function ext(n,c,dx=1,dy=1){let s=['-2px -2px 0 #ffe9dc'];for(let i=1;i<=n;i++)s.push(`${i*dx}px ${i*dy}px 0 ${c}`);s.push(`${n+10}px ${n+18}px 26px #0009`);return s.join(',')}
+// слово из отдельных букв: нижний слой — грань и тень, верхний — цвет
+function word(par,txt,kind,y,size,o={}){const w=el('w '+kind,`left:${o.x??540}px;top:${y}px;font-size:${size}px`,par);w.ls=[...txt].map((c,i)=>{
+ const l=document.createElement('span');l.className='l';const b=document.createElement('b'),f=document.createElement('i');b.textContent=f.textContent=c;
+ if(kind=='hit'){const r=REDS[i%6];b.style.cssText=`color:${r};text-shadow:${ext(16,'#2a070a',.8,.55)}`;f.style.color=r;l.rz=TL[i%7]}
+ else if(kind=='ans'){b.style.cssText=`color:#b00;text-shadow:${ext(7,'#3a0004')}`;f.style.cssText='background:linear-gradient(#ee0a08 22%,#c40002 48%,#780003 70%,#4a0004 88%);-webkit-background-clip:text;color:transparent';l.rz=0}
+ else{b.style.cssText=`color:#eef5f2;text-shadow:${ext(8,'#26352f')}`;f.style.cssText='background:linear-gradient(#fff 35%,#c3d3cc 85%);-webkit-background-clip:text;color:transparent';l.rz=0}
+ l.append(b,f);w.append(l);return l});w.sy=kind=='hit'?(o.sy??1.75):1;return w}
+// появление букв из узкой полоски
+function unfold(w,t,t0,step=.045,d=.3,ex=''){w.style.transform=`translate(-50%,0) ${ex} scaleY(${w.sy})`;w.ls.forEach((l,i)=>{const k=E(t,t0+i*step,d);l.style.opacity=t<t0+i*step?0:1;
+ l.style.transform=`translateY(${(1-k)*90}px) rotateY(${(1-k)*88}deg) rotateZ(${l.rz+(1-k)*24}deg)`})}
+function pop(w,t,t0,step=.05,d=.25,ex=''){w.style.transform=`translate(-50%,0) ${ex} scaleY(${w.sy})`;w.ls.forEach((l,i)=>{const k=E(t,t0+i*step,d);l.style.opacity=cl(k*1.4);l.style.transform=`translateY(${(1-k)*60}px) rotateZ(${l.rz}deg)`})}
+const IM={};const load=(n,c,e)=>IM[n]=[...Array(c)].map((_,i)=>{const m=new Image;m.src=`../../02_voxel_strike/assets/${n}/${String(i).padStart(3,'0')}.${e}`;return m})
+
+const A2='../../02_voxel_strike/assets';const loadn=(n,c)=>IM[n]=[...Array(c)].map((_,i)=>{const m=new Image;m.src=`../assets/${n}/${String(i).padStart(3,'0')}.jpg`;return m})
+load('gun',60,'webp');load('hero',90,'webp');for(const[n,c]of[['f1',60],['f2',45],['k0',60],['k2',64],['bang',30],['smk',45]])loadn(n,c)
+const cv=(w,h,css,par)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.className='a';c.style.cssText=css;par.append(c);c.g=c.getContext('2d');return c}
+const draw=(c,n,i,cover)=>{i=cl(Math.floor(i),0,IM[n].length-1);const m=IM[n][i],g=c.g;g.clearRect(0,0,c.width,c.height);if(!cover){g.drawImage(m,0,0,c.width,c.height);return}
+ const k=Math.max(c.width/m.width,c.height/m.height),w=m.width*k,h=m.height*k;g.drawImage(m,(c.width-w)/2,(c.height-h)/2,w,h)}
+const img=(n,css,par)=>{const i=new Image;i.src='../../02_voxel_strike/assets/'+n;i.className='a';i.style.cssText=css;par.append(i);return i}
+// начало каждой фразы; w(фраза, секунда слова в записи)
+const T0=[.1,1.95,5.15,6.75,8.45,10.15,11,12.45,13.35,15.25],w=(l,s)=>T0[l]+s/1.06
+const sec=(p=sc)=>el('s','',p),on=(e,v)=>e.style.display=v?'':'none',SH='filter:drop-shadow(16px 22px 14px #0008)'
+function rnd(i){const x=Math.sin(i*127.1+3.3)*43758.5453;return x-Math.floor(x)}
+const float=(q,t,t0,y=46)=>{const k=E(t,t0,.32);q.style.opacity=cl(k*1.3);q.style.transform=`translate(-50%,${(1-k)*y}px)`;q.ls.forEach((l,i)=>l.style.transform=`translateY(${Math.sin(i*.9)*3}px) rotateY(8deg)`)}
+const full=(c,n,f,z=1,x=0,y=0)=>{draw(c,n,f,1);c.style.transform=`scale(${z}) translate(${x}px,${y}px)`}
+// 0: бой и заголовок с первого кадра
+const s0=sec($('top')),g0=cv(1080,1920,'left:0;top:0',s0),d0=el('s','background:linear-gradient(#0008,#0000 62%)',s0),a0=word(s0,'НИ','hit',250,250,{x:250,sy:1.5}),b0=word(s0,'СТРОЧКИ','hit',560,308,{sy:1.6}),c0=word(s0,'КОДА','hit',985,420,{sy:1.5})
+// 1
+const s1=sec(),a1=word(s1,'а это мой','lit',270,150),gun=cv(1160,761,`left:-40px;top:900px;${SH}`,s1),b1=word(s1,'ШУТЕР','hit',560,360,{sy:1.7})
+// 2: бой без слов
+const s2=sec($('top')),g2=cv(1080,1920,'left:0;top:0',s2)
+// 3
+const s3=sec(),mon=el('a',`left:110px;top:900px;width:860px;height:700px;${SH}`,s3,'<div class=a style="left:350px;top:530px;width:160px;height:120px;background:linear-gradient(90deg,#15181d,#454b55,#15181d)"></div><div class=a style="left:220px;top:630px;width:420px;height:34px;border-radius:17px;background:linear-gradient(#5a616c,#15181d)"></div>'),mf=el('a','left:0;top:0;width:860px;height:545px;border-radius:30px;background:#0b0d10;box-shadow:-3px -3px 0 #aab4c0,10px 12px 0 #050607',mon),mc=cv(820,490,'left:20px;top:20px;border-radius:14px',mf)
+const H=[[-130,1000,740],[470,1000,740],[140,860,800]].map(([x,y,z])=>cv(720,1100,`left:${x}px;top:${y}px;width:${z}px;height:${z*1100/720}px;`,s3))
+const a3=word(s3,'ни','ans',250,200),b3=word(s3,'КОМПЬЮТЕРА','hit',520,222,{sy:1.9}),c3=word(s3,'ни','ans',250,200),d3=word(s3,'КОМАНДЫ','hit',510,300,{sy:1.6})
+// 4
+const s4=sec(),a4=word(s4,'телефон','ans',250,250),b4=word(s4,'и нейросеть','ans',480,186),ph=el('','',s4);ph.id='phone';ph.style.cssText='width:600px;height:1120px;left:215px;top:800px;position:absolute;transform-style:preserve-3d'
+const pb=el('body','inset:-26px',ph),scr=el('scr','background:#0d1016',ph),pc=cv(600,1120,'left:0;top:0',scr),cod=el('a','left:0;top:0;width:600px;height:1120px;background:#0d1016',scr),ct=el('a','left:26px;top:0;font:600 21px/33px monospace;color:#9fd0a8;white-space:pre',cod,`  clear_input()
+  cmd_zoom2 = false
+  for w in weapons: if w: w.reset_recoil()
+  _set_solid(true)
+  _apply_height()
+  reset_physics_interpolation()
+
+func clear_input() -&gt; void:
+  cmd_move = Vector2.ZERO
+  cmd_jump = false
+  cmd_crouch = false
+  cmd_walk = false
+  cmd_scope = false
+  cmd_events.clear()
+  for w in weapons:
+    if w:
+      w.clear_trigger()
+
+func eye_height() -&gt; float:
+  return lerpf(EYE_STAND, EYE_CROUCH, crouch_t)
+
+func eye() -&gt; Vector3:
+  return global_position + Vector3.UP * eye_height()
+
+func aim() -&gt; Vector2:
+  return Vector2(cmd_yaw, cmd_pitch)
+
+func h_speed() -&gt; float:
+  return Vector2(velocity.x, velocity.z).length()
+
+func is_airborne() -&gt; bool:
+  return _air
+
+func context() -&gt; Dictionary:
+  return {&quot;aim&quot;: aim(), &quot;speed&quot;: h_speed(), &quot;airborne&quot;: _a
+
+## Предельная скорость бега с текущим оружием, м/с.
+func top_speed() -&gt; float:
+  var w := weapon()
+  return (w.data.max_speed[1 if scope_t &gt; 0.5 else 0] if w
+
+func current_spread() -&gt; float:
+  return weapon().spread_degrees(context())
+
+func _physics_process(dt: float) -&gt; void:
+  prev_pos = global_position
+  if not alive: return
+  _run_events()
+  _move(dt)
+  _update_scope(dt)
+  _hitroot.rotation.y = cmd_yaw
+  for w in weapons:
+    if w == null: continue
+    var shots := w.step(dt, context())
+    _flush(w)
+    for s in shots: _resolve(s)
+
+func _run_events() -&gt; void:
+  var w := weapon()
+  for e in cmd_events:
+    match e.type:
+      &quot;press&quot;: if not frozen: w.press(e.aim)
+      &quot;release&quot;: w.release()
+      &quot;reload&quot;: w.start_reload()
+      &quot;inspect&quot;: w.start_inspect()`)
+// 5
+const s5=sec(),F=[['ОТДАЧА','f1',300],['ДЫМ','smk',420],['ГРАНАТЫ','bang',270],['БОТЫ','k2',400]].map(([n,src,z],i)=>{const e=el('cd','left:95px;top:250px;width:890px;height:1270px;border-radius:70px',s5),c=cv(890,1270,'',e);el('a','left:0;right:0;bottom:0;height:640px;background:linear-gradient(#0000,#000b)',e);const t=word(e,n,'hit',1270-z*1.42,z,{x:445,sy:1.5});return{e,c,src,t}})
+const a5=word(s5,'уже','ans',330,260),b5=word(s5,'РАБОТАЮТ','hit',760,270,{sy:2})
+// 6
+const s6=sec(),al=cv(720,1100,'left:330px;top:1080px;width:420px;height:642px',s6),a6=word(s6,'онлайна','ans',420,260),b6=word(s6,'ПОКА НЕТ','hit',840,280,{sy:1.9})
+// 7
+const s7=sec(),hb=cv(720,1100,'left:120px;top:900px;width:840px;height:1283px',s7),a7=word(s7,'БАГИ','hit',230,360,{sy:1.35}),b7=word(s7,'есть','ans',690,230)
+// 8
+const s8=sec(),a8=word(s8,'что будет дальше','lit',235,106,{x:500}),b8=word(s8,'В ТЕЛЕГУ','hit',410,262,{x:505,sy:1.8}),pr=el('a','left:150px;top:960px;width:590px;height:560px;transform-style:preserve-3d',s8)
+for(let i=8;i>=0;i--)el('a',`inset:0;border-radius:90px;background:${i?'#4a4f59':'linear-gradient(170deg,#050608,#15181e)'};transform:translateZ(${-i*7}px)`,pr)
+const pf=el('a','inset:0;text-align:center;color:#fff',pr,`<img src=${A2}/avatar.png style="width:190px;height:190px;border-radius:50%;margin-top:38px;box-shadow:0 0 0 8px #2b2f38"><div style="font:800 68px/1.2 IN;letter-spacing:-3px;margin-top:12px">VOXEL STRIKE</div><div style="font:600 40px/1.3 IN;color:#8d95a3">телеграм-канал игры</div>`)
+const btn=el('a','left:60px;right:60px;bottom:36px;height:112px;border-radius:60px;background:linear-gradient(#38aef3,#1c86d9);font:800 52px/108px IN;letter-spacing:-2px',pf,'ОТКРЫТЬ')
+const c8=word(s8,'ссылка','lit',822,108,{x:262}),d8=word(s8,'в профиле','lit',822,108,{x:722}),ar=el('a','left:800px;top:1000px;width:220px;height:200px',s8,'<svg viewBox="0 0 220 200" width=220 height=200 style="overflow:visible;filter:drop-shadow(8px 10px 0 #2a070a)"><path d="M10 70H120V10L215 100L120 190V130H10Z" fill="#e00006" stroke="#ffe9dc" stroke-width=5 stroke-linejoin=round /></svg>')
+const BT=60/142.5,M0=3,TP=16.45
+// план боя: начало в долях, клип, кадр, масштаб, сдвиг
+const CUT=[[0,'f1',29,1.06,0,0],[1,'k0',0,1.1,0,0],[2,'bang',1,1.5,0,-40],[2.5,'k2',20,1.08,0,0],[3.5,'f2',12,1.12,0,0],[4.25,'k0',34,1.12,0,0]].map(c=>[M0+c[0]*BT,...c.slice(1)])
+const HITS=[[0,22],[w(0,1.52),22],[w(1,.56),22],...CUT.map(c=>[c[0],15]),[w(2,.4),18],[w(2,1.12),18],[w(3,.32),8],[w(3,.88),8],...[0,.6,.88,1.36].map(q=>[w(4,q),17]),[w(5,.28),30],[w(6,.52),26],[w(7,0),20],[w(8,1.6),24]]
+window.render=t=>{
+ let sh=0,hz=0;for(const[a,p]of HITS)if(t>=a){const k=Math.exp(-(t-a)*9);sh+=k*p;hz+=k*p/40*.07}
+ const L=`translate(${Math.sin(t*93)*sh}px,${Math.cos(t*79)*sh}px) scale(${1.03+hz}) rotate(${Math.sin(t*61)*sh*.03}deg)`
+ $('W').style.transform=$('top').style.transform=L;$('W').style.filter=$('top').style.filter=sh>3?'url(#ab)':''
+ $('ar').setAttribute('dx',-sh*.45);$('ac').setAttribute('dx',sh*.45)
+ const gr=t>=w(6,.52)&&t<w(7,-.05)?E(t,w(6,.5),.2):0,B=t>=w(4,-.05)&&t<w(6,-.05)?E(t,w(4,-.05),.3):0
+ $('bg').style.filter=`contrast(1.22) saturate(${1.18-gr*1.1}) brightness(${.98-gr*.4}) blur(${B*14}px)`
+ $('sky').style.transform=`translateX(${-t*5}px)`;$('hl').style.transform=`scale(${1+.003*t})`
+ on(s0,t<2.25);if(t<2.25){const k=E(t,.02,.35),o=inn(p(t,1.84,.3));full(g0,'f1',t*30);s0.style.transformOrigin='50% 55%'
+  s0.style.transform=`perspective(1600px) translateY(${o*300}px) rotateX(${o*50}deg) rotateZ(${o*-14}deg) scale(${1-o})`;s0.style.borderRadius=o*120+'px';s0.style.overflow='hidden'
+  ;[[a0,1.5],[b0,1.6],[c0,1.5]].forEach(([q,y],j)=>{const z=[w(0,.92),w(0,1.08),w(0,1.52)][j],h=t>=z?Math.exp(-(t-z)*9)*.1:0;q.style.transform=`translate(-50%,0) scale(${mix(1.05,1,k)+h+.03*p(t,.3,1.6)}) scaleY(${y})`;q.ls.forEach((l,i)=>l.style.transform=`rotate(${l.rz*.7}deg)`);q.style.filter=h>.01?`brightness(${1+h*7})`:''})}
+ on(s1,t>=1.9&&t<3.02);if(t>=1.9&&t<3.02){unfold(a1,t,w(1,-.02),.025,.22);unfold(b1,t,w(1,.48),.04,.24);const g=E(t,2,.9);gun.style.transform=`translate(${(1-g)*1000}px,${(1-g)*400}px) rotate(${(1-g)*50-12}deg) scale(${.72+.3*g+inn(p(t,2.8,.22))*2.5})`;draw(gun,'gun',((g*1.05+(t-2)*.05)*60)%60)}
+ on(s2,t>=3&&t<5.15);if(t>=3&&t<5.15){let c=CUT[0];for(const q of CUT)if(t>=q[0])c=q;const u=t-c[0];full(g2,c[1],c[2]+u*30,c[3]+.18*Math.exp(-u*14)+u*.07,c[4],c[5])}
+ on(s3,t>=5.1&&t<6.82);if(t>=5.1&&t<6.82){const m=t>=w(2,.94),u=back(p(t,5.13,.36)),f=p(t,w(2,.66),.4);[mon,a3,b3].forEach(q=>on(q,!m));[c3,d3,...H].forEach(q=>on(q,m))
+  if(!m){unfold(a3,t,w(2,.24),.04,.2);unfold(b3,t,w(2,.38),.025,.2);draw(mc,'f2',(t-5.1)*30,1);mon.style.transformOrigin='15% 100%';mon.style.transform=`translate(${f*f*260}px,${(1-u)*1100+f**3*1500}px) rotate(${f*f*75}deg)`}
+  else{unfold(c3,t,w(2,.94),.04,.2);unfold(d3,t,w(2,1.08),.03,.2);H.forEach((c,i)=>{const v=back(p(t,w(2,.9)+i*.03,.25)),o=i==2?0:inn(p(t,w(2,1.3)+i*.07,.26));c.style.transform=`translate(${o*(i?900:-900)}px,${(1-v)*1100}px) rotate(${o*(i?40:-40)}deg)`;draw(c,'hero',(t-5)*26);c.style.filter=`${i==2?'contrast(1.2)':'grayscale(1) brightness(.9)'} drop-shadow(14px 20px 12px #0009)`})}}
+ on(s4,t>=6.7&&t<8.5);if(t>=6.7&&t<8.5){unfold(a4,t,w(3,.28),.035,.24);unfold(b4,t,w(3,.74),.025,.24);const u=E(t,6.72,.7),s=E(t,w(3,.86),.3);ph.style.transform=`perspective(2000px) translateY(${(1-u)*1000}px) rotateX(${mix(40,9,u)}deg) rotateY(${mix(-150,-16,u)+s*26+Math.sin(t*2)*2}deg) rotateZ(${mix(30,-4,u)+s*6}deg) scale(${.93+inn(p(t,8.25,.24))*.9})`
+  full(pc,'f1',(t-6.7)*30+4);cod.style.transform=`translateY(${(1-s)*1130}px)`;ct.style.transform=`translateY(${-Math.max(0,t-7.5)*900}px)`}
+ on(s5,t>=8.4&&t<10.98);if(t>=8.4&&t<10.98){const A=[w(4,-.03),w(4,.57),w(4,.85),w(4,1.33)],ws=E(t,w(5,-.02),.22),out=inn(p(t,10.78,.2))
+  F.forEach((c,i)=>{const a=A[i],n=A[i+1]??99;on(c.e,t>=a&&t<n+.16);if(t<a)return;const k=E(t,a,.26),o=E(t,n,.2),S=i%2?-1:1;c.e.style.transform=`perspective(1700px) translate(${S*(1-k)*700-S*o*900}px,0) rotateY(${S*(1-k)*-70+S*o*40+S*4}deg) rotateZ(${S*-1.2}deg) scale(${mix(.8,1,k)+.05*p(t,a,.6)-ws*.08})`
+   c.e.style.filter=`blur(${i==3?ws*16:0}px) brightness(${1+.6*Math.exp(-(t-a)*12)-ws*.35})`;draw(c.c,c.src,[14,8,1,16][i]+(t-a)*30*[1,1,.6,1][i],1);if(i==2)c.c.style.transform='scale(1.7) translate(0,-60px)';c.t.style.transform=`translate(-50%,0) scale(${mix(1.5,1,k)}) scaleY(1.5)`;c.t.ls.forEach(l=>l.style.transform=`rotate(${l.rz*.6}deg)`)})
+  ;[a5,b5].forEach(q=>on(q,t>=w(5,-.04)));unfold(a5,t,w(5,-.02),.04,.2);unfold(b5,t,w(5,.2),.03,.22);s5.style.transform=`translateY(${out*-1900}px)`}
+ on(s6,t>=10.9&&t<12.42);if(t>=10.9&&t<12.42){unfold(a6,t,w(6,-.04),.04,.24);{const u=back(p(t,w(6,.1),.35));draw(al,'hero',20);al.style.transform=`translateY(${(1-u)*900}px)`;al.style.filter=`grayscale(${E(t,w(6,.5),.2)}) drop-shadow(14px 20px 12px #0009)`}const k=E(t,w(6,.48),.24);b6.style.opacity=t<w(6,.48)?0:1;b6.style.transform=`translate(-50%,0) scale(${mix(2.6,1,k)+.02*p(t,11.7,.7)}) scaleY(1.9) rotate(${mix(-8,-1.5,k)}deg)`;b6.ls.forEach(l=>l.style.transform=`rotate(${l.rz*.5}deg)`)}
+ on(s7,t>=12.4&&t<13.34);if(t>=12.4&&t<13.34){unfold(a7,t,w(7,-.03),.03,.16);unfold(b7,t,w(7,.42),.04,.18);const g=hb.g,m=IM.hero[22],q=Math.floor((t-12.4)*15);g.clearRect(0,0,720,1100);for(let i=0;i<22;i++){const on_=rnd(q*31+i)>.55?1:0,d=on_*(rnd(q*17+i*3)-.5)*300;g.drawImage(m,0,i*m.height/22,m.width,m.height/22,d,i*50,720,50.5)}
+  const u=back(p(t,12.42,.28));hb.style.transform=`translateY(${(1-u)*1100}px) ${q%5==3?'scaleX(-1)':''}`;hb.style.filter=`drop-shadow(${q%2?22:-22}px 0 0 #ff003a90) drop-shadow(${q%2?-22:22}px 0 0 #00e5ff90)`;a7.style.marginLeft=(q%4==1?40:0)+'px'}
+ on(s8,t>=13.3);if(t>=13.3){unfold(a8,t,w(8,-.02),.02,.24);unfold(b8,t,w(8,1.46),.035,.24);const k=E(t,13.32,1.1);pr.style.transform=`perspective(1900px) translateY(${(1-k)*260}px) rotateY(${mix(-380,13,k)+Math.sin(t*1.8)*3}deg) rotateX(${mix(40,4,k)}deg) rotateZ(${mix(-60,-3,k)}deg) scale(${mix(.55,1,k)})`
+  const z=t>=TP?Math.exp(-(t-TP)*9):0;btn.style.transform=`scale(${1-z*.12})`;btn.style.filter=`brightness(${1+z*.5})`
+  unfold(c8,t,w(9,-.02),.03,.22);unfold(d8,t,w(9,.46),.03,.22);const q=back(p(t,w(9,.1),.35));ar.style.opacity=t<w(9,.1)?0:1;ar.style.transform=`translateX(${(1-q)*-500+Math.sin((t-15)*11)*16}px)`}
+ let I=[0,0];for(const a of[5.07,10.9,13.28])if(t>=a&&t<a+.14)I=t<a+.05?[0,900]:t<a+.1?[900,1020]:[500,260];$('i1').style.top=I[0]+'px';$('i1').style.height=I[1]+'px'
+ let fl=0;for(const[a,v]of[[3,.8],[CUT[2][0],.4],[CUT[4][0],.35],[w(5,.2),.4]])if(t>=a)fl=Math.max(fl,v*Math.exp(-(t-a)*13));$('fl').style.opacity=fl
+}
+window.ready=Promise.all([document.fonts.load('900 50px RC','Ш'),document.fonts.load('800 50px IN','ш'),document.fonts.load('700 50px IN','ш'),...Object.values(IM).flat().map(m=>m.decode()),...[...document.images].map(m=>m.decode())]).then(()=>document.fonts.ready).then(()=>{for(const q of document.querySelectorAll('.w')){const M=q.parentNode.classList.contains('cd')?780:930,o=q.parentNode.style.display;q.parentNode.style.display='';const W=q.offsetWidth;if(W>M)q.style.fontSize=parseFloat(q.style.fontSize)*M/W+'px',q.style.letterSpacing=parseFloat(getComputedStyle(q).letterSpacing)*M/W+'px';q.parentNode.style.display=o}})
+</script>
