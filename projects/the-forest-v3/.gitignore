@@ -1,0 +1,8 @@
+*.mp4
+*.webm
+audio/mix.wav
+audio/r*.txt
+film/assets/*.jpg
+film/assets/*.png
+film/assets/fonts/004.ttf
+.hyperframes
