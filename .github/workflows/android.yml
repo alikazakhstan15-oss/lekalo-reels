@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    paths: ['cs2-android/**', '.github/workflows/android.yml']
+    paths: ['cs2-android/**', '!cs2-android/**.md', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -83,6 +83,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect

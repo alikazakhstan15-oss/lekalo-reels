@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <memory>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <thread>
 #include "crash.h"
@@ -40,6 +41,7 @@ void renderLoop(ANativeWindow* win) {
         r.setVsync(gVsync); r.setStress(gStress);
         good = r.frame(gGame, dt);
         if (++frames == 60) LOGI("SMOKE_OK 60 frames on %s", r.stats().device.c_str());   // маркер для проверки в CI
+        if (frames % 30 == 0) LOGI("CAM %.2f %.2f %.2f yaw %.2f", gGame.eye()[0], gGame.eye()[1], gGame.eye()[2], gGame.yaw());
         std::lock_guard<std::mutex> l(gStatsMu); gStats = r.stats();
     }
     if (!good) { std::lock_guard<std::mutex> l(gStatsMu); gError = r.error(); }
@@ -81,4 +83,9 @@ JNI(jbyteArray, nativeInfo)(JNIEnv* e, jclass, jint what) {   // 0 ошибка,
     std::lock_guard<std::mutex> l(gStatsMu);
     return bytes(e, what == 0 ? gError : what == 1 ? gStats.device : gStats.presentMode);
 }
-JNI(jbyteArray, nativeProbe)(JNIEnv* e, jclass) { return bytes(e, runCompatibilityProbe()); }
+JNI(jbyteArray, nativeProbe)(JNIEnv* e, jclass) {
+    std::string rep = runCompatibilityProbe();
+    std::istringstream in(rep);   // logcat обрезает длинные сообщения, поэтому построчно
+    for (std::string l; std::getline(in, l);) LOGI("PROBE %s", l.c_str());
+    return bytes(e, rep);
+}

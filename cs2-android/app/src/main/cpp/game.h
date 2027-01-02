@@ -20,6 +20,7 @@ public:
     void update(float dt);
     Mat4 viewProj(float aspect) const;
     const float* eye() const { return eye_; }
+    float yaw() const { return yaw_; }
     float time() const { return time_; }
     const std::vector<Instance>& arena() const { return arena_; }
     static std::vector<Instance> stress(int count);

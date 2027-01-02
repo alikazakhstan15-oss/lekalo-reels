@@ -12,11 +12,21 @@ wait_frames() {   # $1 - сколько раз маркер должен вст�
 rc=0
 adb shell am start -W -n $pkg/.MainActivity
 wait_frames 1 || { echo "FAIL: кадры не пошли"; rc=1; }
-adb exec-out screencap -p > smoke/1-start.png
-adb shell input swipe 300 500 300 300 1500      # стик вперёд
-adb shell input swipe 1500 500 1200 500 400     # поворот взгляда
 sleep 2
+adb exec-out screencap -p > smoke/1-start.png
+# Размер экрана в портретной записи; приложение альбомное, поэтому ширина - большая сторона.
+read -r a b < <(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+' | tr 'x' ' ')
+W=$(( a > b ? a : b )); H=$(( a > b ? b : a )); echo "экран ${W}x${H}"
+cam() { adb logcat -d -s source2lab | grep -o 'CAM .*' | tail -1; }
+before=$(cam)
+adb shell input swipe $((W/5)) $((H*3/4)) $((W/5)) $((H/2)) 1500           # стик вперёд
+sleep 2; walked=$(cam)
+adb shell input swipe $((W*3/4)) $((H/2)) $((W*3/5)) $((H/2)) 400          # взгляд влево
+sleep 2; turned=$(cam)
+echo "до: $before | шаг: $walked | поворот: $turned"
+echo "$before $walked $turned" | awk '{ exit !($4 - $10 > 1 && $12 - $18 > 0.1) }' || { echo "FAIL: касания не двигают камеру"; rc=1; }
 adb exec-out screencap -p > smoke/2-moved.png
+adb logcat -d -s source2lab | grep -q 'PROBE .*запись, затем исполнение' || { echo "FAIL: диагностика не завершилась"; rc=1; }
 adb shell input keyevent HOME; sleep 2          # свернули: поверхность уничтожена
 adb shell am start -W -n $pkg/.MainActivity     # вернулись: рендер поднимается заново
 wait_frames 2 || { echo "FAIL: рендер не восстановился после сворачивания"; rc=1; }
