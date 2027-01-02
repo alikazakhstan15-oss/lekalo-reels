@@ -1,0 +1,80 @@
+extends Node
+## Звук: отдельные шины, ограниченный пул источников, без немедленных повторов шагов.
+const N3 := 14
+const N2 := 8
+var _p3: Array[AudioStreamPlayer3D] = []
+var _p2: Array[AudioStreamPlayer] = []
+var _i3 := 0
+var _i2 := 0
+var _cache: Dictionary = {}
+var _last_step: Dictionary = {}
+var _amb: AudioStreamPlayer
+
+func _enter_tree() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for b: String in ["SFX", "Ambient", "UI"]:
+		if AudioServer.get_bus_index(b) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
+
+func _ready() -> void:
+	for i in N3:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = "SFX"
+		p.unit_size = 7.0
+		p.max_distance = 55.0
+		p.attenuation_filter_cutoff_hz = 9000.0
+		add_child(p)
+		_p3.append(p)
+	for i in N2:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_p2.append(p)
+	_amb = AudioStreamPlayer.new()
+	_amb.bus = "Ambient"
+	add_child(_amb)
+	Settings._apply("vol_master")
+
+func stream(n: String) -> AudioStream:
+	if not _cache.has(n): _cache[n] = load("res://assets/sounds/%s.wav" % n)
+	return _cache[n]
+
+func play(n: String, db := 0.0, pitch := 1.0, bus := "SFX") -> void:
+	var p := _p2[_i2]
+	_i2 = (_i2 + 1) % N2
+	p.stream = stream(n)
+	p.bus = bus
+	p.volume_db = db
+	p.pitch_scale = pitch
+	p.play()
+
+func ui(n := "ui_tap") -> void: play(n, 0.0, 1.0, "UI")
+
+func play_at(n: String, pos: Vector3, db := 0.0, pitch := 1.0, far := 55.0) -> void:
+	var p := _p3[_i3]
+	_i3 = (_i3 + 1) % N3
+	p.stream = stream(n)
+	p.global_position = pos
+	p.volume_db = db
+	p.pitch_scale = pitch
+	p.max_distance = far
+	p.play()
+
+func step(surface: String, pos: Vector3, own: bool, loud: bool) -> void:
+	var k := randi() % 4
+	if k == _last_step.get(surface, -1): k = (k + 1) % 4
+	_last_step[surface] = k
+	var n := "step_%s_%d" % [surface, k]
+	if own: play(n, -9.0 if loud else -20.0)
+	elif loud: play_at(n, pos, 2.0, 1.0, 22.0)
+
+func ambient(on: bool) -> void:
+	if on and not _amb.playing:
+		var s: AudioStreamWAV = stream("ambient_sea")
+		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		s.loop_begin = 0
+		s.loop_end = int(s.get_length() * s.mix_rate)
+		_amb.stream = s
+		_amb.play()
+	elif not on: _amb.stop()

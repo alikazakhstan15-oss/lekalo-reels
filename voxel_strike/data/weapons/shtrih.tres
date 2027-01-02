@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shtrih"
+title = "ШТРИХ"
+kind = "Пистолет"
+price = 0
+automatic = false
+magazine = 12
+reserve = 36
+interval = 0.19
+damage = 25.0
+reload_time = 1.35
+reload_commit = 0.88
+deploy_time = 0.26
+spread_burst = 0.35
+spread_burst_shots = 5
+spread_move = 1.2
+spread_air = 2.4
+kick_back = 0.05
+kick_up = 4.5
+kick_in = 0.035
+kick_out = 0.11
+recoil_delay = 0.1
+recoil_return = 0.3
+recoil_curve = PackedVector3Array(1, 0, 0, 2, 0.06, 0.75, 4, -0.1, 1.7, 7, 0.12, 2.3, 12, -0.05, 2.6)

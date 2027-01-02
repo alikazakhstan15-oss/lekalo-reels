@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "linza"
+title = "ЛИНЗА"
+kind = "Точное"
+price = 2700
+automatic = false
+magazine = 6
+reserve = 18
+interval = 0.72
+damage = 68.0
+reload_time = 2.2
+reload_commit = 1.45
+deploy_time = 0.42
+spread_burst = 0.1
+spread_burst_shots = 3
+spread_move = 3.2
+spread_air = 4.0
+spread_hip = 1.6
+scope_fov = 26.0
+kick_back = 0.09
+kick_up = 5.0
+kick_in = 0.05
+kick_out = 0.14
+recoil_delay = 0.14
+recoil_return = 0.42
+recoil_curve = PackedVector3Array(1, 0, 0, 2, 0.25, 3.2, 6, 0.3, 3.6)
