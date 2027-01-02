@@ -1,0 +1,7 @@
+// снимает экран Telegram из готовой вёрстки (вариант c) покадрово → assets/tg
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const R=path.join(__dirname,'../the-forest-variants/c'),O=__dirname+'/assets/tg/';
+(async()=>{const sv=http.createServer((q,r)=>{const f=path.join(R,decodeURI(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{const x={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.jpg':'image/jpeg'}[path.extname(f)];r.writeHead(e?404:200,x?{'content-type':x}:{});r.end(f.endsWith('.html')?String(d).replace(/<video[^>]*><\/video>/g,''):d)})}).listen(8177);
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:700,height:1400}});await p.goto('http://localhost:8177/index.html');await p.evaluate(()=>{document.querySelector('#p0 .tx').textContent='Управление: тач или геймпад. Лучше всего идёт на Snapdragon.'});await p.evaluate(()=>document.fonts.ready);
+await p.addStyleTag({content:'#p2{transform:none!important;left:0!important;top:0!important;box-shadow:none!important}.cam,.gl{display:none!important}#p2s{inset:0!important;width:678px;height:1368px;border-radius:0!important}#F .big,#F .mq,#fl{display:none!important}'});await p.evaluate(()=>{for(const i of 'ABCD')document.getElementById(i).remove()});
+let n=0;for(let t=8.7;t<12.25;t+=1/30){await p.evaluate(t=>{window.__timelines.main.seek(t)},t);await p.screenshot({path:O+String(++n).padStart(3,'0')+'.jpg',type:'jpeg',quality:92,clip:{x:0,y:0,width:678,height:1368}})}
+console.log(n);await b.close();sv.close()})();
