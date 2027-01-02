@@ -6,10 +6,18 @@ def put(m,x,t,g=1):
     i=int(t*SR)
     if i<0:x=x[-i:];i=0
     n=min(len(x),N-i);m[i:i+n]+=x[:n]*g
-T0=[.05,1.45,4.05,6.1,11.2,13.35,16.1,19.15];w=lambda l,s:T0[l]+s/1.06
+T0=[.05,1.45,4.05,6.1,11.2,13.35,16.1,19.15];
+MAP={1:([.08,.52,.68,1.2],[.08,.52,.64,.96]),6:([.08,.44,1.08,1.32,2.24,2.52,2.72],[.08,.48,1.2,1.44,2.04,2.28,2.48])}
+def w(l,s):
+    if l in MAP:a,b=MAP[l];s=s+b[-1]-a[-1] if s>a[-1] else np.interp(s,a,b)
+    return T0[l]+s/1.06
+# голос: один дубль, режется по фразам; громкость общая, фразы отдельно не выравниваются
+ST=[.08,1.28,3.20,5.56,8.36,10.84,12.84,16.12];OF=[.08,.08,.12,.12,.12,.20,.08,.12];Z=1.06
+x=rd(f'{D}assets/voice/one.wav',f'atempo={Z},highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80');x*=.15/np.sqrt((x[np.abs(x)>.02]**2).mean())
 v=np.zeros(N)
 for i,t in enumerate(T0):
-    x=rd(f'{D}assets/voice/derz{i}.wav','atempo=1.06,highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,treble=g=2');x*=.15/np.sqrt((x[np.abs(x)>.02]**2).mean());put(v,x,t)
+    q=x[int(max(0,ST[i]-.09)/Z*SR):int((ST[i+1]-.11)/Z*SR) if i<7 else len(x)].copy();k=int(.008*SR);q[:k]*=np.linspace(0,1,k);q[-4*k:]*=np.linspace(1,0,4*k)
+    put(v,q,t+(OF[i]-min(.09,ST[i]))/Z)
 # музыка из пака: «Для свободного использования.mp3», 142,5 удара в минуту, бит входит на 8,88 с
 x=rd(D+'assets/sfx/music.mp3');m=x[int(.28*SR):int(.28*SR)+N].copy();m/=np.sqrt((m[int(9*SR):int(13*SR)]**2).mean())
 tt=np.arange(N)/SR;lvl=np.interp(tt,[0,2.88,2.95,4.02,4.1,8.5,8.6,11.1,11.3,15.0,15.06,16.08,16.16,19.1,19.2,21.3,21.6,22.3],[.08,.08,0,0,.08,.08,.21,.21,.026,.026,0,0,.026,.026,.03,.03,.14,.14])

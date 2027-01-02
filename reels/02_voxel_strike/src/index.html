@@ -56,7 +56,8 @@ const draw=(c,n,i,cover)=>{i=cl(Math.floor(i),0,IM[n].length-1);const m=IM[n][i]
  const k=Math.max(c.width/m.width,c.height/m.height),w=m.width*k,h=m.height*k;g.drawImage(m,(c.width-w)/2,(c.height-h)/2,w,h)}
 const img=(n,css,par)=>{const i=new Image;i.src='../assets/'+n;i.className='a';i.style.cssText=css;par.append(i);return i}
 // начало каждой фразы; w(фраза, секунда слова в записи)
-const T0=[.05,1.45,4.05,6.1,11.2,13.35,16.1,19.15],w=(l,s)=>T0[l]+s/1.06
+const T0=[.05,1.45,4.05,6.1,11.2,13.35,16.1,19.15],MAP={1:[[.08,.52,.68,1.2],[.08,.52,.64,.96]],6:[[.08,.44,1.08,1.32,2.24,2.52,2.72],[.08,.48,1.2,1.44,2.04,2.28,2.48]]},
+ ip=(l,s)=>{if(!MAP[l])return s;const[a,b]=MAP[l];if(s<=a[0])return s+b[0]-a[0];for(let i=1;i<a.length;i++)if(s<=a[i])return b[i-1]+(s-a[i-1])*(b[i]-b[i-1])/(a[i]-a[i-1]);return s+b.at(-1)-a.at(-1)},w=(l,s)=>T0[l]+ip(l,s)/1.06
 const sec=(p=sc)=>el('s','',p),on=(e,v)=>e.style.display=v?'':'none',SH='filter:drop-shadow(16px 22px 14px #0008)'
 function rnd(i){const x=Math.sin(i*127.1+3.3)*43758.5453;return x-Math.floor(x)}
 const float=(q,t,t0,y=46)=>{const k=E(t,t0,.32);q.style.opacity=cl(k*1.3);q.style.transform=`translate(-50%,${(1-k)*y}px)`;q.ls.forEach((l,i)=>l.style.transform=`translateY(${Math.sin(i*.9)*3}px) rotateY(8deg)`)}
