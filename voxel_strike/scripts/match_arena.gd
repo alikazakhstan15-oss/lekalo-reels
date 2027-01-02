@@ -46,7 +46,7 @@ func _ready() -> void:
 	for i in 10:
 		var team := i / 5
 		var is_player := i == 0 and not spectator_only
-		var nick := tr("Ты") if is_player else tr(NICKS[i]) + tr(" [бот]")
+		var nick := Settings.nick if is_player else tr(NICKS[i]) + tr(" [бот]")
 		var f := add_fighter(team, nick, not is_player, 100 + i * 31 + match_seed)
 		f.is_bot = not is_player
 		loadouts[f] = Loadout.new()

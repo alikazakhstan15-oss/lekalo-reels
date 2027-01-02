@@ -1,4 +1,4 @@
-VOXEL STRIKE 0.4.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
+VOXEL STRIKE 0.5.0 — исходный проект Godot 4.7.2 (GDScript, Compatibility)
 
 БЫСТРЫЙ ПУТЬ: установи VOXEL_STRIKE-debug.apk. Нужен 64-битный телефон (arm64), Android 7.0 или новее.
 Android попросит разрешить установку из этого источника. Если старая версия не даёт обновиться
@@ -18,7 +18,10 @@ Android попросит разрешить установку из этого �
 data/weapons/*.tres        параметры, зерно отдачи и разброс оружия
 scripts/core/match_rules.gd  время, награды, число побед
 scripts/world/breakwater.gd  карта; после правки запусти сцену tests/bake.tscn
-tools/blender_models.py    раскраска моделей в Blender, формы в tools/model_boxes.json
+tools/blender_models.py    бойцы и руки в Blender (char_* для боя, hero_* для меню)
+tools/voxel_guns.py        оружие: воксели по листу tools/concept/weapons.png
+tools/import_models.gd     перенос моделей в проект (у всех трёх одна папка GLB_DIR)
+scripts/menu_scene.gd сцена главного меню: свет, стена, бойцы, вращение
 tools/gen_blocks.py        текстуры блоков
 tests/run_tests.tscn       автотесты логики
-Шрифты: Roboto Condensed и Golos Text, лицензии OFL — в assets/fonts.
+Шрифты: Sofia Sans Extra Condensed, Roboto Condensed и Golos Text, лицензии OFL — в assets/fonts.

@@ -29,7 +29,7 @@ func _ready() -> void:
 	Ui.full(self)
 	mouse_filter = MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color("0e1519", 0.96)
+	bg.color = Color("0a0c12", 0.97)
 	add_child(Ui.full(bg))
 	var s := Ui.safe(self)
 	var root := Ui.vbox(0)
@@ -89,7 +89,7 @@ func _light(b: Button, on: bool) -> void:
 	f.border_width_bottom = 4 if on else 0
 	f.border_color = Ui.MILK
 	for s: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, f)
-	for c: String in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(c, Ui.MILK if on else Color("8d9ba3"))
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(c, Ui.MILK if on else Color("9a9ea6"))
 
 func close() -> void:
 	Settings.save()

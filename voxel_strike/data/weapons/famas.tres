@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "famas"
+title = "FAMAS"
+kind = "Автомат"
+price = 1950
+automatic = true
+magazine = 25
+reserve = 100
+interval = 0.09
+damage = 21.0
+head_mult = 4.0
+reload_time = 3.3
+reload_commit = 2.15
+deploy_time = 1.0
+kick_back = 0.042
+kick_up = 1.5
+kick_in = 0.04
+kick_out = 0.11
+leg_mult = 1.071
+range_mod = 0.96
+max_speed = Vector2(220, 220)
+recoil_seed = 223
+recoil_angle_var = 70.0
+recoil_mag = Vector2(30, 30)
+spread = Vector2(0.0006, 0.0006)
+inacc_stand = Vector2(0.00759, 0.00759)
+inacc_crouch = Vector2(0.0055, 0.0055)
+inacc_move = 0.03
+inacc_jump = 0.05
+inacc_land = 0.000242
+inacc_fire = 0.0035
+recovery = Vector2(0.368, 0.305)
+recovery_final = Vector2(0.506, 0.42)

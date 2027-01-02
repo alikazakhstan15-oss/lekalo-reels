@@ -1,6 +1,6 @@
 class_name ViewModel extends Node3D
 ## Руки и оружие от первого лица. Только картинка: на расчёт выстрела не влияет.
-const BASE := Vector3(0.235, -0.235, -0.57)
+const BASE := Vector3(0.245, -0.245, -0.47)
 var id := ""
 var _sway := Node3D.new()
 var _kick := Node3D.new()

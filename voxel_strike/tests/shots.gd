@@ -23,11 +23,56 @@ func secs(t: float) -> void:   # отрисовка выключена, пока
 	await wait(5)
 func _menu(_m: Node) -> void: await secs(1.0)
 func _arsenal(m: Node) -> void:
-	m._ui.show_page("Арсенал")
+	m._ui.show_page("АРСЕНАЛ")
 	await secs(0.8)
 func _settings(m: Node) -> void:
-	m._ui.add_child(SettingsPanel.new())
+	m._ui.open_settings()
 	await secs(0.3)
+## Картинки интерфейса снимаются с самой игры: портрет и карточка карты.
+func _avatar(m: Node) -> void:
+	m._ui.visible = false
+	var w: MenuScene = m._world
+	w.set_process(false)
+	w.heroes[0].look = Vector2(-0.35, 0)
+	w.cam.fov = 9.5
+	w.cam.position = Vector3(0, 1.545, 2.6)
+	w.cam.rotation = Vector3.ZERO
+	w.heroes[0].idle(0.0, PI)
+	for h in [1, 2]: w.heroes[h].visible = false
+	await wait(3)
+	await RenderingServer.frame_post_draw
+	var i := get_viewport().get_texture().get_image()
+	var h := i.get_height()
+	i = i.get_region(Rect2i((i.get_width() - h) / 2, 0, h, h))
+	i.resize(128, 128, Image.INTERPOLATE_LANCZOS)
+	i.save_png("res://assets/icons/avatar.png")
+func _mapcard(m: Node) -> void:
+	m._clear()
+	var map: Node3D = load("res://scenes/maps/breakwater.scn").instantiate()
+	m.add_child(map)
+	Stage.light(map)
+	Stage.water(map, Vector3(32, -1.5, -100), Vector2(360, 206))
+	var c := Camera3D.new()
+	map.add_child(c)
+	c.look_at_from_position(Vector3(56, 6.0, -9), Vector3(31, 7.0, 4))
+	c.fov = 44
+	c.far = 300
+	c.make_current()
+	await wait(5)
+	await RenderingServer.frame_post_draw
+	var i := get_viewport().get_texture().get_image()
+	var h := int(i.get_width() * 197.0 / 351.0)
+	i = i.get_region(Rect2i(0, (i.get_height() - h) / 2, i.get_width(), h))
+	i.resize(702, 394, Image.INTERPOLATE_LANCZOS)
+	i.save_png("res://assets/icons/map_breakwater.png")
+func _profile(m: Node) -> void:
+	m._ui.show_page("ПРОФИЛЬ")
+	await secs(0.6)
+func _spun(m: Node) -> void:        # бойцы повёрнуты пальцем
+	m._ui.show_page("ИГРАТЬ")
+	for i in 3: m._world._yaw[i] = [2.6, 0.9, -1.2][i]
+	m._world._rest.fill(0.0)
+	await secs(0.5)
 func _range(m: Node) -> void:
 	m.start_range("rif")
 	await secs(1.0)
@@ -47,6 +92,14 @@ func _inspect(m: Node) -> void:
 	await secs(2.0)
 	m._world.rig.action("inspect", true)
 	await secs(0.7)
+func _guns(m: Node) -> void:          # все стволы от первого лица, по кадру на каждый
+	m.start_range("roy")
+	await secs(1.0)
+	for i in WeaponData.ORDER.size():
+		await secs(0.9)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/g%02d.png" % i)
+		m._world.next_weapon()
 func _next(m: Node) -> void:
 	m._world.next_weapon()
 	await secs(0.8)
@@ -96,7 +149,9 @@ func _en(m: Node) -> void:
 func _en_arsenal(m: Node) -> void: await _arsenal(m)
 func _en_set(m: Node) -> void: await _settings(m)
 func _en_match(m: Node) -> void: await _match(m)
-func _ru(_m: Node) -> void: Settings.put("lang", 0)
+func _ru(_m: Node) -> void:
+	Settings.put("lang", 0)
+	Settings.save()
 func _hudedit(m: Node) -> void:
 	m.show_menu()
 	m._ui.add_child(HudEditor.new())

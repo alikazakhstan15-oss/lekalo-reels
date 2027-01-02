@@ -36,6 +36,7 @@ var crosshairs: Array[Dictionary] = []
 var crosshair_id := 0
 var layouts: Dictionary = {}      ## ключ раскладки -> {кнопка: [x, y, масштаб, прозрачность]}
 var matches: Array = []           ## последние локальные матчи
+var nick := "KEDR"                ## позывной на этом телефоне, никуда не отправляется
 var _timer := 0.0
 
 func _ready() -> void:
@@ -127,6 +128,7 @@ func save() -> void:
 	c.set_value("crosshair", "profiles", l)
 	c.set_value("hud", "layouts", layouts)
 	c.set_value("profile", "matches", matches)
+	c.set_value("profile", "nick", nick)
 	c.save(PATH)
 	_timer = 0.0
 
@@ -136,6 +138,8 @@ func load_file() -> void:
 	if c.load(PATH) != OK: return
 	var m: Variant = c.get_value("profile", "matches", [])
 	if m is Array: matches = m
+	set_nick(str(c.get_value("profile", "nick", nick)))
+	_timer = 0.0
 	if int(c.get_value("meta", "version", 1)) < VERSION:
 		v["lang"] = _safe("lang", c.get_value("settings", "lang", 0))
 		return
@@ -155,6 +159,11 @@ func add_match(m: Dictionary) -> void:
 	matches.push_front(m)
 	if matches.size() > 12: matches.resize(12)
 	save()
+
+func set_nick(t: String) -> void:
+	t = t.strip_edges().replace("\n", "").left(12)
+	nick = t if t != "" else "KEDR"
+	_timer = 0.8
 
 func apply_all() -> void:
 	for k: String in ["fps", "vsync", "lang", "vol_master", "res_scale", "msaa", "shadows", "brightness"]: _apply(k)

@@ -31,9 +31,10 @@ func _ready() -> void:
 	get_window().size = Vector2i(1600, 720)
 	_weapons()
 	_rules()
+	_armory()
 	_data()
 	if OS.get_cmdline_user_args().is_empty(): await _physics()
-	for m: String in (["_bots_map", "_sessions"] if OS.get_cmdline_user_args().is_empty() else ["_full_match"]):
+	for m: String in (["_menu", "_bots_map", "_sessions"] if OS.get_cmdline_user_args().is_empty() else ["_full_match"]):
 		if has_method(m): await call(m)
 	print("ИТОГ: пройдено %d, ошибок %d" % [ok, bad])
 	get_tree().quit(1 if bad else 0)
@@ -124,11 +125,77 @@ func _weapons() -> void:
 	w = sim("linza"); w.last_shot = 0.0; w.next_time = 1.455; idle(w, 0.1); w.holster(); w.deploy(); idle(w, 1.28)
 	check("смена не сбрасывает задержку", hold(w, DT).is_empty())
 
+func _armory() -> void:
+	print("7а. Все стволы")
+	var ak := WeaponData.get_by_id("rif")
+	var ok := true
+	var whole := true
+	for id in WeaponData.ORDER:
+		var d := WeaponData.get_by_id(id)
+		if d.kind in ["Автомат", "Пистолет-пулемёт"]:
+			ok = ok and d.interval > 0.05 and d.magazine >= 20
+			for q: Dictionary in d.get_property_list():
+				if (q.name as String).begins_with("recoil"): ok = ok and d.get(q.name) == ak.get(q.name)
+		var p := WeaponModels.parts(id)
+		for k: String in ["body", "bolt", "mag", "whole"]: whole = whole and p[k] != null and (p[k] as ArrayMesh).get_surface_count() > 0
+		whole = whole and WeaponModels.icon(id) != null and WeaponModels.POINTS[id].muzzle.z < -0.1
+	check("отдача у автоматов и ПП одна", ok and ak.magazine == 30)
+	check("у каждого ствола есть части, точки и значок", whole)
+
+func _menu() -> void:
+	print("7б. Главное меню")
+	var main: Node = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await steps(10)
+	var ui: MainMenu = main._ui
+	var sc: MenuScene = main._world
+	check("в меню три бойца", sc.heroes.size() == 3)
+	var h0 := sc.heroes[0].skel.get_bone_pose(CharacterModel.B.HEAD)
+	var a0 := sc.heroes[0].skel.get_bone_pose(CharacterModel.B.FARM_R)
+	await steps(90)
+	check("голова, корпус и руки движутся", not h0.is_equal_approx(sc.heroes[0].skel.get_bone_pose(CharacterModel.B.HEAD)) and not a0.is_equal_approx(sc.heroes[0].skel.get_bone_pose(CharacterModel.B.FARM_R)))
+	var turned := 0
+	for i in 3:
+		var c: Vector3 = sc.heroes[i].global_position
+		var p := sc.cam.unproject_position(c + Vector3(0, 1.66, 0))
+		if sc.pick(p) != i: continue
+		for e: Array in [[true, false], [false, true], [false, false]]:
+			var ev: InputEventMouse = InputEventMouseMotion.new() if e[1] else InputEventMouseButton.new()
+			if e[1]:
+				ev.relative = Vector2(140, 0)
+				ev.button_mask = MOUSE_BUTTON_MASK_LEFT
+			else:
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = e[0]
+			ev.position = p
+			sc.hero_input(ev)
+		if sc.turn_of(i) > 1.0: turned += 1
+	check("каждого бойца можно крутить", turned == 3, str(turned))
+	await steps(600)
+	check("потом боец встаёт лицом", absf(sc.turn_of(0)) < 0.05)
+	for n: String in ["АРСЕНАЛ", "ПРОФИЛЬ", "ИГРАТЬ"]:
+		ui._tabs[n].pressed.emit()
+		await steps(4)
+	check("вкладки переключаются", ui._pages["ИГРАТЬ"].visible and not ui._pages["АРСЕНАЛ"].visible)
+	ui.open_settings()
+	await steps(3)
+	var opened := ui.get_children().any(func(n: Node) -> bool: return n is SettingsPanel)
+	check("настройки открываются", opened)
+	var got := []
+	ui.play_match.disconnect(main.start_match)
+	ui.play_range.disconnect(main.start_range)
+	ui.play_match.connect(func() -> void: got.append("match"))
+	ui.play_range.connect(func(w: String) -> void: got.append(w))
+	for b: Node in ui._pages["ИГРАТЬ"].get_children(): if b is Button: b.pressed.emit()
+	check("матч, полигон, арсенал и карта работают", got == ["match", "rif", "match"] and ui._pages["АРСЕНАЛ"].visible, str(got))
+	main.queue_free()
+	await steps(3)
+
 func _rules() -> void:
 	print("8. Правила и экономика")
 	var l := Loadout.new()
 	check("недостаток средств отклоняется", not l.buy("rif") and l.money == 1600)
-	check("покупка и возврат", l.buy("roy") and l.money == 250 and l.refund() and l.money == 1600 and l.primary == "" and not l.refund())
+	check("покупка и возврат", l.buy("roy") and l.money == 550 and l.refund() and l.money == 1600 and l.primary == "" and not l.refund())
 	var full: Array[int] = [5, 5]
 	var r := MatchRules.new()
 	var count := [0]

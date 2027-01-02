@@ -39,7 +39,7 @@ func add_fighter(team: int, nick: String, with_model: bool, rng_seed: int) -> Fi
 	f.setup(rng_seed)
 	fighters.append(f)
 	if with_model:
-		var m := CharacterModel.new(team)
+		var m := CharacterModel.new(1 if team == 1 else (2 if fighters.size() % 2 == 0 else 0))
 		add_child(m)
 		models[f] = m
 		m.set_gun(f.weapon().data.id)
@@ -76,7 +76,7 @@ func _on_fired(shot: Dictionary, hit: Dictionary, f: Fighter) -> void:
 	if own:
 		rig.view.fire()
 		from = rig.view.muzzle_world(rig.camera)
-		Sfx.play("fire_" + id, -5.0, randf_range(0.98, 1.02))
+		Sfx.shot(id)
 		Settings.vibrate(12)
 	else:
 		from = f.eye()
@@ -84,7 +84,7 @@ func _on_fired(shot: Dictionary, hit: Dictionary, f: Fighter) -> void:
 			var m: CharacterModel = models[f]
 			m.fire()
 			from = m.muzzle()
-		Sfx.play_at("fire_" + id, from, 4.0, randf_range(0.97, 1.03), 90.0)
+		Sfx.shot_at(id, from)
 	if not own or Settings.flag("tracers") and f.scope_t < 0.5: fx.tracer(from, hit.pos)
 	noise.emit(f.global_position, f.team, 40.0)
 	if hit.kind == "world":

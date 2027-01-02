@@ -5,11 +5,12 @@ const THIGH := 0.38
 const SHIN := 0.40
 const UARM := 0.28
 const FARM := 0.27
-const TEAMS := [   ## куртка, тёмная, полосы, брюки
-	[[Color("2f4560"), Color("22313f"), Color("e9ecea"), Color("38434a")], [Color("c98f3f"), Color("9c6a2c"), Color("3a2f25"), Color("6e6350")]],
-	[[Color("2c8a86"), Color("1d5a5a"), Color("eafaf5"), Color("2c4347")], [Color("f0b040"), Color("b57d22"), Color("3a2a14"), Color("6b5a3a")]],
-	[[Color("dfe3e4"), Color("a8b0b4"), Color("2a3a48"), Color("707a80")], [Color("b8463c"), Color("7e2d28"), Color("2a1614"), Color("5a3c38")]]]
-var _team := 0
+const TEAMS := [   ## куртка, тёмная, полосы, брюки — те же цвета, что в tools/blender_models.py
+	[[Color("3b445a"), Color("2f374b"), Color("e9ecea"), Color("2b3243")], [Color("b9955c"), Color("94764a"), Color("3a2f25"), Color("695e3d")]],
+	[[Color("1f6b6b"), Color("195757"), Color("eafaf5"), Color("1b4848")], [Color("d79a35"), Color("ae7a26"), Color("3a2a14"), Color("6b5a35")]],
+	[[Color("a9b1ba"), Color("8b949f"), Color("2a3a48"), Color("5d6672")], [Color("a8483c"), Color("86372e"), Color("2a1614"), Color("4f3632")]]]
+var _look := 0
+var _hero := false
 var skel := Skeleton3D.new()
 var body := MeshInstance3D.new()
 var gun := MeshInstance3D.new()
@@ -19,6 +20,8 @@ var phase := 0.0
 var gesture := 0.0             ## меню: поправить перчатку
 var gesture_kind := 0
 var menu_pose := false
+var pose := "calm"             ## меню: calm, ready, crossed
+var look := Vector2.ZERO       ## меню: куда повёрнута голова
 var action_t := 0.0            ## работа у терминала
 var reload_t := -1.0
 var _vel := Vector2.ZERO
@@ -31,11 +34,13 @@ var _land := 0.0
 var _facing := 0.0
 var _init_face := false
 
-func _init(team := 0) -> void:
-	_team = team
+func _init(look_id := 0, hero := false) -> void:
+	_look = look_id
+	_hero = hero
 	for i in B.size(): skel.add_bone(B.keys()[i])
+	if hero: skel.set_bone_pose_scale(B.HEAD, Vector3.ONE * 0.9)
 	add_child(skel)
-	body.mesh = mesh_for(team)
+	body.mesh = mesh_for(look_id, hero)
 	_paint()
 	skel.add_child(body)
 	body.skeleton = body.get_path_to(skel) if body.is_inside_tree() else NodePath("..")
@@ -69,9 +74,10 @@ func _contrast() -> void:
 		_rim.shader = s
 	body.material_overlay = _rim if Settings.flag("boost") else null
 
-static func mesh_for(team: int) -> ArrayMesh: return load("res://assets/models/char_%d.res" % team)
+## Облик: 0 — капюшон, 1 — каска, 2 — девушка. Первая команда — 0 и 2, вторая — 1.
+static func mesh_for(look: int, hero: bool) -> ArrayMesh: return load("res://assets/models/%s_%d.res" % ["hero" if hero else "char", look])
 
-func _paint() -> void: body.material_override = Mats.model("char_%d_%d" % [_team, Settings.idx("team_color")])
+func _paint() -> void: body.material_override = Mats.model("hero_%d" % _look if _hero else "char_%d_%d" % [_look, Settings.idx("team_color")])
 
 func set_gun(id: String) -> void:
 	gun_id = id
@@ -95,7 +101,7 @@ func _bone(i: int, origin: Vector3, basis: Basis) -> void:
 	skel.set_bone_pose_rotation(i, basis.get_rotation_quaternion())
 
 ## Двухзвенный шарнир: корень, цель, сгиб в сторону pole. Звенья смотрят по −Y.
-func _limb(a: int, b: int, root: Vector3, goal: Vector3, la: float, lb: float, pole: Vector3, front := 1.0) -> void:
+func _limb(a: int, b: int, root: Vector3, goal: Vector3, la: float, lb: float, pole: Vector3, front := 1.0, twist := Vector3.ZERO) -> void:
 	var v := goal - root
 	var d := clampf(v.length(), 0.05, la + lb - 0.002)
 	var dir := v.normalized()
@@ -103,8 +109,9 @@ func _limb(a: int, b: int, root: Vector3, goal: Vector3, la: float, lb: float, p
 	var h := sqrt(maxf(la * la - x * x, 0.0))
 	var side := (pole - dir * pole.dot(dir)).normalized()
 	var knee := root + dir * x + side * h
-	_bone(a, root, _aim(knee - root, pole * front))
-	_bone(b, knee, _aim(root + dir * d - knee, pole * front))
+	var face := pole * front if twist == Vector3.ZERO else twist     # куда смотрит тыл звена
+	_bone(a, root, _aim(knee - root, face))
+	_bone(b, knee, _aim(root + dir * d - knee, face))
 
 static func _aim(down: Vector3, pole: Vector3) -> Basis:
 	var y := -down.normalized()
@@ -167,11 +174,10 @@ func animate(dt: float, world_vel: Vector3, yaw: float, pitch: float, crouch: fl
 	_bone(B.TORSO, tp, tb)
 	var neck := tp + tb * Vector3(0, 0.47 + breathe, 0)
 	var head := up * Basis(Vector3.RIGHT, pitch * 0.85)
-	if menu_pose and gesture_kind == 1: head = up * Basis(Vector3.UP, sin(gesture * PI) * 0.55) * Basis(Vector3.RIGHT, -0.04)
 	_bone(B.HEAD, neck, head)
 	var sl := tp + tb * Vector3(-0.29, 0.37 + breathe, 0)
 	var sr := tp + tb * Vector3(0.29, 0.37 + breathe, 0)
-	if menu_pose or gun_id == "":
+	if gun_id == "":
 		_relaxed(sl, sr, tb)
 		return
 	# оружие держится у плеча и следует взгляду, кисти — точкам хвата
@@ -193,12 +199,55 @@ func animate(dt: float, world_vel: Vector3, yaw: float, pitch: float, crouch: fl
 	_limb(B.UARM_L, B.FARM_L, sl, lh, UARM, FARM, tb * Vector3(-0.7, -0.9, 0.2))
 
 func _relaxed(sl: Vector3, sr: Vector3, tb: Basis) -> void:
-	var l := sl + tb * Vector3(-0.07, -0.5, -0.06)
-	var r := sr + tb * Vector3(0.07, -0.5, -0.06)
-	if gesture_kind == 0 and gesture > 0.0:      # поправляет перчатку
-		var k := smoothstep(0.0, 0.25, gesture) * (1.0 - smoothstep(0.75, 1.0, gesture))
-		var tug := sin(gesture * TAU * 3.0) * 0.02 * k
-		l = l.lerp(sl + tb * Vector3(0.22, -0.26, -0.33), k)
-		r = r.lerp(sr + tb * Vector3(-0.2 + tug, -0.22, -0.36), k)
-	_limb(B.UARM_L, B.FARM_L, sl, l, UARM, FARM, tb * Vector3(-0.5, -0.3, 0.9))
-	_limb(B.UARM_R, B.FARM_R, sr, r, UARM, FARM, tb * Vector3(0.5, -0.3, 0.9))
+	_limb(B.UARM_L, B.FARM_L, sl, sl + tb * Vector3(-0.07, -0.5, -0.06), UARM, FARM, tb * Vector3(-0.5, -0.3, 0.9))
+	_limb(B.UARM_R, B.FARM_R, sr, sr + tb * Vector3(0.07, -0.5, -0.06), UARM, FARM, tb * Vector3(0.5, -0.3, 0.9))
+
+## Живая стойка меню: дыхание, перенос веса, взгляд, кисти и жесты.
+func idle(dt: float, yaw: float) -> void:
+	_time += dt
+	rotation.y = yaw
+	var br := sin(_time * TAU / 3.8)                       # вдох и выдох
+	var sway := sin(_time * TAU / 7.3) * 0.6 + sin(_time * TAU / 11.9) * 0.4
+	var g := smoothstep(0.0, 0.22, gesture) * (1.0 - smoothstep(0.74, 1.0, gesture)) if gesture > 0.0 else 0.0
+	var hip := 0.795 + absf(sway) * -0.006
+	var side := sway * 0.022
+	for s in 2:
+		var x := -0.115 if s == 0 else 0.115
+		_limb(B.THIGH_L if s == 0 else B.THIGH_R, B.SHIN_L if s == 0 else B.SHIN_R, Vector3(side + (-0.1 if s == 0 else 0.1), hip, 0), Vector3(x * 1.25, 0.07, -0.04 if s == 0 else 0.05), THIGH, SHIN, Vector3(x * 0.6, 0.1, -1), -1.0)
+	_bone(B.PELVIS, Vector3(side, hip, 0), Basis(Vector3.BACK, -sway * 0.025))
+	var tb := Basis(Vector3.UP, sway * 0.03) * Basis(Vector3.BACK, sway * 0.018) * Basis(Vector3.RIGHT, -0.015 + br * 0.011)
+	var tp := Vector3(side, hip + 0.1, 0)
+	_bone(B.TORSO, tp, tb)
+	# взгляд: медленно осматривается, в жесте — кивок или поворот
+	var hy := sin(_time * 0.53) * 0.10 + sin(_time * 0.29 + 1.7) * 0.11
+	var hp := sin(_time * 0.41 + 0.6) * 0.035 + br * 0.008
+	if gesture_kind == 1: hp += sin(gesture * TAU * 2.0) * 0.12 * g
+	elif gesture_kind == 2: hy += sin(gesture * TAU) * 0.45
+	_bone(B.HEAD, tp + tb * Vector3(0, 0.47 + br * 0.004, 0), Basis(Vector3.UP, hy - look.x) * Basis(Vector3.RIGHT, hp + look.y) * Basis(Vector3.BACK, sway * 0.02))
+	var w := 0.24 if _look == 2 else 0.272
+	var sl := tp + tb * Vector3(-w, 0.365 + br * 0.006, 0)
+	var sr := tp + tb * Vector3(w, 0.365 + br * 0.006, 0)
+	var f := sin(_time * 1.3) * 0.012
+	var l := Vector3(-0.13, -0.47, -0.06 + f)
+	var r := Vector3(0.13, -0.47, -0.06 - f)
+	var pl := Vector3(-0.5, -0.1, 0.8)
+	var pr := Vector3(0.5, -0.1, 0.8)
+	if pose == "crossed":
+		l = Vector3(0.29, -0.245 + br * 0.008, -0.27)
+		r = Vector3(-0.27, -0.165 + br * 0.008, -0.33)
+		pl = Vector3(-0.5, -1.0, -0.2)
+		pr = Vector3(0.5, -1.0, -0.2)
+		if gesture_kind == 0: r = r.lerp(Vector3(-0.12, 0.10, -0.32), g)    # поправляет прядь
+	elif pose == "ready":
+		l = Vector3(-0.045, -0.465, -0.11 + f)
+		r = Vector3(0.045, -0.465, -0.11 - f)
+		pl = Vector3(-0.9, 0.0, 0.5)
+		pr = Vector3(0.9, 0.0, 0.5)
+		if gesture_kind == 0:       # рука к гарнитуре
+			r = r.lerp(Vector3(-0.07, 0.16, -0.16), g)
+			pr = pr.lerp(Vector3(1.0, -0.4, -0.3), g)
+	elif gesture_kind == 0:         # поправляет перчатку
+		l = l.lerp(Vector3(0.22, -0.20, -0.33), g)
+		r = r.lerp(Vector3(-0.2 + sin(gesture * TAU * 3.0) * 0.02, -0.16, -0.36), g)
+	_limb(B.UARM_L, B.FARM_L, sl, sl + tb * l, UARM, FARM, tb * pl, 1.0, tb * Vector3(-0.25, 0.15, 1))
+	_limb(B.UARM_R, B.FARM_R, sr, sr + tb * r, UARM, FARM, tb * pr, 1.0, tb * Vector3(0.25, 0.15, 1))

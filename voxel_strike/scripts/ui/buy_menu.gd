@@ -25,9 +25,12 @@ func _ready() -> void:
 	_money.size_flags_horizontal = SIZE_EXPAND_FILL
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(_money)
-	var g := Ui.hbox(10)
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
-	for id: String in ["roy", "rif", "linza", "screen"]:
+	for id: String in WeaponData.ORDER.slice(1) + ["screen"]:
 		var card := BuyCard.new()
 		card.item = id
 		card.pressed.connect(func() -> void:

@@ -1,87 +1,88 @@
-# Текстуры блоков VOXEL STRIKE: 256 px на 4 блока, бесшовные. Рельеф -> свет, тень в швах, светлые кромки.
+# Текстуры блоков по листу «01 / МАТЕРИАЛЫ»: мозаика из кубиков 8 px, рельеф со светлой кромкой и тенью. 256 px на 4 блока, бесшовно.
 # Запуск: python3 tools/gen_blocks.py
 import numpy as np, os
 from PIL import Image
-T=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets/textures/'); N=256; B=64
-Y,X=np.mgrid[0:N,0:N]; R=np.random.default_rng(11)
+H0=os.path.dirname(os.path.abspath(__file__)); T=H0+'/../assets/textures/'; N=256; P=8; M=N//P
+Y,X=np.mgrid[0:N,0:N]; R=np.random.default_rng(4)
 hx=lambda s: np.array([int(s[i:i+2],16) for i in(0,2,4)],float)
-def noise(cx,cy=None,oct=3):                      # бесшовный плавный шум 0..1
-    cy=cy or cx; o=np.zeros((N,N)); a=1.; t=0
+up=lambda a: np.repeat(np.repeat(a,P,0),P,1)                       # кубики -> пиксели
+def noise(cx,cy=None,oct=3,n=M):                                   # бесшовный шум 0..1 по кубикам
+    cy=cy or cx; y0,x0=np.mgrid[0:n,0:n]; o=np.zeros((n,n)); a=1.
     for k in range(oct):
-        nx,ny=cx*2**k,cy*2**k
-        if max(nx,ny)>N: break
-        g=R.random((ny,nx)); fx,fy=X*nx/N,Y*ny/N; x,y=fx.astype(int),fy.astype(int); u,v=fx-x,fy-y; u=u*u*(3-2*u); v=v*v*(3-2*v)
-        o+=a*((g[y,x]*(1-u)+g[y,(x+1)%nx]*u)*(1-v)+(g[(y+1)%ny,x]*(1-u)+g[(y+1)%ny,(x+1)%nx]*u)*v); t+=a; a*=.5
-    o/=t; return (o-o.min())/(o.max()-o.min())
-def blur(a,r):
-    f=np.fft.fftfreq(N); k=np.exp(-2*(np.pi*r)**2*(f[:,None]**2+f[None]**2)); return np.fft.ifft2(np.fft.fft2(a)*k).real
-def px(a,s=2): return np.repeat(np.repeat(a[::s,::s],s,0),s,1)   # крупный пиксель
-def bricks(w,h,shift,gap=2,r=3,wob=0.):           # высота 0..1, номер камня, координаты внутри
-    d=(px(noise(16))-.5)*wob; yy=(Y+d)%N; row=(yy//h).astype(int); xx=(X+d+(row%2)*shift)%N; col=(xx//w).astype(int)
-    ix,iy=xx%w,yy%h; e=np.minimum(np.minimum(ix,w-1-ix),np.minimum(iy,h-1-iy))
-    return np.clip((e-gap+1)/r,0,1),row*64+col,ix,iy
-def each(ids,lo=0,hi=1):                          # случайное число на камень
-    u,i=np.unique(ids,return_inverse=True); return R.uniform(lo,hi,len(u))[i.reshape(ids.shape)]
-def mix(a,b,m): return a*(1-m[...,None])+b*m[...,None]
-def steps(v,cols):                                # ступенчатая палитра, пиксельный характер
-    c=np.array([hx(x) for x in cols]); return c[np.clip((v*len(c)).astype(int),0,len(c)-1)]
-def save(name,c,h,depth=1.,edge=1.,ao=1.):        # свет сверху-слева, затенение впадин, светлая кромка
-    gy=(np.roll(h,-1,0)-np.roll(h,1,0))/2; gx=(np.roll(h,-1,1)-np.roll(h,1,1))/2
-    l=1+np.clip((gx*.5+gy)*depth*.55,-.34,.30)*edge; o=1-np.clip(blur(h,5)-h,0,1)*.75*ao-np.clip(blur(h,1.6)-h,0,1)*.35*ao
-    c=c*np.maximum(l*o,.62)[...,None]; c=np.round(c/5)*5; Image.fromarray(np.clip(c,0,255).astype(np.uint8)).save(T+name+'.png',optimize=True)
-def cracks(n,steps_=46):
-    m=np.zeros((N,N))
-    for _ in range(n):
-        x,y=R.integers(0,N,2); a=R.uniform(0,6.28)
-        for i in range(int(R.integers(steps_//2,steps_))): a+=R.normal(0,.45); x+=np.cos(a)*1.3; y+=np.sin(a)*1.3; m[int(y)%N,int(x)%N]=1
-    return m
-grain=lambda k=.05:(1+(px(R.random((N,N)))-.5)*2*k)[...,None]
-# штукатурка: мазки, сколы до кирпича, подтёки
-n=noise(6,oct=4); c=steps(px(n),['DCCDB2','E4D7BE','E9DDC7','EEE4D0']); h=noise(24,oct=3)*.35
-ch=px(noise(5,oct=5)); m=(ch>.93).astype(float); rim=((ch>.90)&(ch<=.93)).astype(float); bh,bid,_,_=bricks(32,16,16,1,2)
-c=mix(c,mix(hx('8d765f')*np.ones((N,N,3)),hx('B9835A')*each(bid,.85,1.12)[...,None],bh),m); c=mix(c,hx('F7EFDF')*np.ones((N,N,3)),rim); h=h+1-m*(1-bh*.45); cr=cracks(2); h-=cr*.35
-c=c*(1-.10*np.clip(noise(20,3,2)-.55,0,1)*2)[...,None]; save('plaster',c*grain(.018),h,.9,1,.9)
-# песчаник: тёсаная кладка с отколотыми углами
-bh,i,ix,iy=bricks(64,32,32,1,3,4.); n=noise(20,oct=4); chip=(px(noise(18,oct=3))>.74)*(bh<1); h=bh*(1-.55*chip)+n*.3*bh+each(i,0,.25)*bh
-c=steps(px(np.clip(n*.7+each(i,0,.3),0,.99)),['BE966A','CBA576','D6B284','DFBF93','E8CCA4']); c=mix(hx('84664a')*np.ones((N,N,3)),c,np.clip(bh*1.6,0,1)); c*=(1-.10*(noise(3,48,2)>.6))[...,None]; save('sandstone',c*grain(.03),h,1.15)
-# плитка: глазурь со знаком, фаска и блик
+        nx,ny=min(cx*2**k,n),min(cy*2**k,n); g=R.random((ny,nx)); fx,fy=x0*nx/n,y0*ny/n; x,y=fx.astype(int),fy.astype(int); u,v=fx-x,fy-y
+        o+=a*((g[y,x]*(1-u)+g[y,(x+1)%nx]*u)*(1-v)+(g[(y+1)%ny,x]*(1-u)+g[(y+1)%ny,(x+1)%nx]*u)*v); a*=.5
+    r=o.argsort(None).argsort().reshape(n,n)/(n*n-1); return r     # выровненная гистограмма: доля порога = доля площади
+def pal(v,cols): c=np.array([hx(x) for x in cols]); return c[np.clip((v*len(c)).astype(int),0,len(c)-1)]
+def mosaic(cols,low=5,rnd=.45): return up(pal(np.clip(noise(low,oct=3)*(1-rnd)+R.random((M,M))*rnd,0,.999),cols)).astype(float)
+def put(c,mask,col): return np.where(mask[...,None],col,c)
+def finish(name,c,h,grid=.10,edge=1.,deep=4,gain=1.):
+    g=np.ones((N,N)); g[(Y%P==0)|(X%P==0)]=1-grid; g[(Y%P==1)|(X%P==1)]*=1+grid*.45
+    l=np.ones((N,N)); u=lambda k,a: np.roll(h,k,a)
+    l*=np.where(h>u(1,0),1+.34*edge,1)*np.where((h>u(2,0))&(h<=u(1,0)),1+.14*edge,1)          # верхняя кромка
+    l*=np.where(h>u(-1,0),1-.34*edge,1)*np.where((h>u(-2,0))&(h<=u(-1,0)),1-.16*edge,1)       # нижняя
+    l*=np.where(h>u(1,1),1+.16*edge,1)*np.where(h>u(-1,1),1-.20*edge,1)
+    for k in range(1,deep+1): l*=np.where(h<u(k,0),1-.40*edge*(1-k/(deep+1)),1)                # тень сверху
+    for k in(1,2): l*=np.where(h<u(k,1),1-.16*edge,1)
+    c=np.clip(c*(g*np.clip(l,.34,1.5))[...,None]*gain,0,255); Image.fromarray(c.astype(np.uint8)).save(T+name+'.png',optimize=True)
+def stones(rows,wmin,wmax,gap=2,cut=.3):                           # неровная кладка по кубикам: номер камня и высота
+    ids=np.zeros((M,M),int); y=0; k=1
+    for r in rows:
+        x=int(R.integers(0,M)); left=M
+        while left>0:
+            w=int(R.integers(wmin,wmax+1)); w=left if left-w<wmin else w
+            for i in range(w): ids[y:y+r,(x+i)%M]=k
+            x+=w; left-=w; k+=1
+        y+=r
+    I=up(ids); e=np.zeros((N,N),bool)
+    for d in range(1,gap): e|=(I!=np.roll(I,d,0))|(I!=np.roll(I,d,1))
+    e|=(I!=np.roll(I,-1,0))|(I!=np.roll(I,-1,1)); lv=1+(R.random(k+1)*2).astype(int); h=np.where(e,0,lv[I]*2)
+    edge=(ids!=np.roll(ids,1,0))|(ids!=np.roll(ids,-1,0))|(ids!=np.roll(ids,1,1))|(ids!=np.roll(ids,-1,1)); chip=up(edge&(R.random((M,M))<cut*.35)); h=np.where(chip&~e,h-1,h)
+    return I,h,R.random(k+1)[I],e
+def patch(frac,low=5): return up(noise(low,oct=3)>1-frac)
+SAND=['8F6C3C','A07B46','AE8850','BC955B','C9A266','D4AF74']
+def sandstone(lo=6,hi=12,rows=(6,5,7,5,4,5)): 
+    I,h,v,e=stones(rows,lo,hi); c=mosaic(SAND[1:],4,.5)*(.90+.2*v)[...,None]; wear=patch(.12,7); c=put(c,wear,mosaic(['96763F','A5824A'])); return put(c,e,hx('4E3A20')),h+wear*0
+c,h=sandstone(); finish('sandstone',c,h,gain=1.06)
+# штукатурка поверх кладки: крупные ступенчатые сколы
+b,bh=sandstone(); m=up(noise(3,oct=1)>.045); p=mosaic(['C9BBA4','D2C5AF','D9CDB8','DED3C0','E3D9C7'],4,.35); stain=patch(.10,6); p=put(p,stain,mosaic(['BFAF95','C7B89F'])); c=np.where(m[...,None],p,b); finish('plaster',c,np.where(m,9+stain*0-up(noise(4,oct=1)>.97)*1,bh),grid=.055,edge=.9)
+# мостовая: светлые плиты с потёртостями
+I,h,v,e=stones((8,8,8,8),7,13); c=mosaic(['948C80','9F978A','A9A194','B2AA9D','BAB3A6'],5,.45)*(.9+.17*v)[...,None]; c=put(c,patch(.14,6),mosaic(['A58F6F','B29B79'])); c=put(c,e,hx('4B463E')); finish('paving',c,h,grid=.08,edge=.8)
+# мшистый камень канала
+I,h,v,e=stones((6,7,6,6,7),5,10,cut=.6); c=mosaic(['6D6C72','787780','83828A','8E8D94','98979C'],6,.5)*(.88+.22*v)[...,None]; gr=(h==0)|(up(noise(7)>.84)&(h<3)); c=put(c,gr,mosaic(['5A611F','6B7325','7A832C','878F38'],6,.8)); finish('moss',c,np.where(gr,1,h+2))
+# бирюзовая глазурь: сбитые углы, на части плиток знак точки
 def tile(name,pat):
-    bh,i,ix,iy=bricks(64,64,0,2,4); k=((X//64)+(Y//64))%2; n=noise(10,oct=3); c=steps(px(np.clip(n*.55+each(i,0,.4),0,.99)),['D9D6C6','E1DECF','E8E5D8','EFECE0'])
-    band=((iy>=48)&(iy<56)).astype(float); c=mix(c,steps(px(n),['2B6F6C','347F7A','3F8C86']),band); c=mix(c,hx('6DB8AC')*np.ones((N,N,3)),((iy>=47)&(iy<48)).astype(float)); h=bh+n*.08
+    ix,iy=X%64,Y%64; e=(ix<2)|(iy<2)|(ix>62)|(iy>62); k=(X//64)+(Y//64)*4; v=R.random(16)[k]; c=mosaic(['1C5560','22636B','2A7276','347F80','418C89'],6,.55)*(.9+.22*v)[...,None]; h=np.where(e,0,4)
+    d=np.minimum(np.minimum(X//P%8,7-X//P%8),np.minimum(Y//P%8,7-Y//P%8)); worn=up(noise(6)>.80)&(d<2); c=put(c,worn,mosaic(['B08A5E','BF9A6C','CBA97C'],6,.8)); h=np.where(worn&~e,3,h)
     for a,row in enumerate(pat):
         for b,q in enumerate(row):
-            if q!='.':
-                m=((ix//4==b+4)&(iy//4==a+3)&(k==0)).astype(float); c=mix(c,hx({'#':'317C77','o':'55A79A','x':'22595B'}[q])*np.ones((N,N,3)),m); h-=m*.28
-    c=mix(hx('8b8a7c')*np.ones((N,N,3)),c,np.clip(bh*1.7,0,1)); chip=(px(noise(20,oct=3))>.83)*(bh<1)*(iy<46); c=mix(c,hx('B9AE98')*np.ones((N,N,3)),chip.astype(float)); h-=chip*.4; cr=cracks(3,40); h-=cr*.3; save(name,c*grain(.012),h,1.1)
-tile('tile_step',["......oo","......##","...oo.##","...##.##","oo.##.##","##.##.##","xx.xx.xx"]); tile('tile_ring',["..oooo..",".##...#.","##......","##....##","......##",".#...##.","..xxxx.."])
-# бетон: плиты опалубки, раковины, анкеры, потёки
-bh,i,ix,iy=bricks(128,128,0,1,3); n=noise(8,oct=5); pit=(px(noise(40,oct=2))>.84).astype(float); an=sum((np.hypot(ix-a,iy-b)<4.2).astype(float) for a in(20,107) for b in(20,107)); h=bh+n*.25-pit*.35-an*.6
-c=steps(px(np.clip(n*.8+each(i,0,.2),0,.99)),['979D98','A1A7A1','A9AFA9','B1B7B0','BABFB8']); c=mix(hx('6f7572')*np.ones((N,N,3)),c,np.clip(bh*1.4,0,1)); c*=(1-.35*an-.08*(noise(24,2,2)>.62))[...,None]; h-=cracks(4,60)*.35; save('concrete',c*grain(.025),h,1.0)
-# мостовая: крупные плиты, стёртые края
-bh,i,ix,iy=bricks(128,64,64,1,3,3.); n=noise(14,oct=4); h=bh+n*.28*bh+each(i,0,.2)*bh; c=steps(px(np.clip(n*.65+each(i,0,.35),0,.99)),['9C8F7B','A59883','AEA18B','B6A994','BFB29D']); c=mix(hx('7d715e')*np.ones((N,N,3)),c,np.clip(bh*1.5,0,1)); moss=(px(noise(12,oct=4))>.66)*(bh<.55); c=mix(c,hx('7C8458')*np.ones((N,N,3)),moss*.6); h-=cracks(6,50)*.35; save('paving',c*grain(.03),h,1.1)
-# доски: волокна, сучки, гвозди
-row=Y//32; iy=Y%32; off=np.array([0,90,170,40,210,120,60,150])[row]; ix=(X+off)%N; e=np.minimum(iy,31-iy); bh=np.clip((e)/3,0,1)*np.clip(np.minimum(ix,N-1-ix)/2,0,1)
-g=noise(6,64,2); g=.6*g+.4*noise(10,128,1); kn=np.zeros((N,N)); rg=g.copy()
-for q in range(8): a,b=R.integers(20,236),q*32+R.integers(10,22); d=np.hypot((X-a+128)%N-128,((Y-b+128)%N-128)*1.9); rg=np.where(d<15,(np.sin(d*1.15)+1)/2*.6+.15,rg); kn=np.maximum(kn,d<4)
-c=steps(px(np.clip(rg*.75+np.array([.05,.22,.1,.28,.0,.18,.12,.24])[row],0,.99)),['7E5230','8D5E38','9B6A41','AA794C','B8885A']); c*=(1-.45*kn)[...,None]; nail=((np.hypot(ix-9,iy-9)<2.3)|(np.hypot(ix-9,iy-23)<2.3)|(np.hypot(ix-247,iy-9)<2.3)|(np.hypot(ix-247,iy-23)<2.3)).astype(float); c=mix(c,hx('3f3a36')*np.ones((N,N,3)),nail); c=mix(hx('3d2817')*np.ones((N,N,3)),c,np.clip(bh*1.6,0,1)); save('planks',c*grain(.02),bh+rg*.3-nail*.2,1.1)
-# металл: панели с заклёпками, потёртая краска
-def metal(name,cols,wear,rust=None):
-    bh,i,ix,iy=bricks(128,128,0,2,4); n=noise(6,oct=4); ins=np.clip((np.minimum(np.minimum(ix,127-ix),np.minimum(iy,127-iy))-20)/3,0,1); riv=np.zeros((N,N))
-    for a in(11,38,64,89,116):
-        for b in(11,116): riv=np.maximum(riv,np.maximum(np.clip(1-np.hypot(ix-a,iy-b)/4.5,0,1),np.clip(1-np.hypot(ix-b,iy-a)/4.5,0,1)))
-    h=bh-ins*.5+np.sqrt(riv)*.9+noise(3,oct=2)*.1; c=steps(px(np.clip(n*.8+each(i,0,.2),0,.99)),cols); ed=np.clip(h-blur(h,2.5),0,1); w=((px(noise(32,oct=3))+ed*1.5)>1.02).astype(float); c=mix(c,hx(wear)*np.ones((N,N,3)),w*.75)
-    scr=(px(noise(8,128,1),1)>.93)*(px(noise(6,oct=2))>.55); c=mix(c,hx(wear)*np.ones((N,N,3)),scr*.35)
-    if rust: r=np.clip((noise(20,4,3)-.55)*3,0,1)*(ins<1); c=mix(c,hx(rust)*np.ones((N,N,3)),r*.55)
-    c=mix(c*.6,c,np.clip(bh*1.6,0,1)); save(name,c*grain(.015),h,1.05)
-metal('metal',['2A6764','2F716D','347B76','3A857F'],'8FC4B6','7A5A3C'); metal('metal_amber',['B47B2C','C08632','CB9139','D49C43'],'F3D08A','7C4A20'); metal('metal_dark',['2F3A42','354149','3B4850','424F58'],'8896A0'); metal('copper',['9A583A','A76341','B46E48','C07A52'],'EBB188','5F8F7C')
-# черепица: изогнутые ряды
-row=Y//32; iy=Y%32; ix=(X+(row%2)*16)%32; cur=np.sqrt(np.clip(1-((ix-15.5)/16.5)**2,0,1)); cut=iy-(25+cur*6); body=(cut<0).astype(float); ids=row*64+((X+(row%2)*16)%N)//32; n=noise(20,oct=3); h=cur*.9+iy/32*.8-(1-body)*.9
-c=steps(px(np.clip(n*.5+each(ids,0,.5),0,.99)),['9B4A35','AB5640','B8624A','C67155','D28263']); c*=(.55+.45*body)[...,None]; moss=(px(noise(10,oct=4))>.72)*(iy>20); c=mix(c,hx('7A7C4E')*np.ones((N,N,3)),moss*.5); save('roof',c*grain(.03),h,1.0)
-# резина: ромбический настил
-u=(X+Y)%32; v=(X-Y)%32; bar=(((u<7)&(v>6)&(v<26))|((v<7)&(u>6)&(u<26))).astype(float); n=noise(12,oct=3); c=steps(px(n),['262C30','2B3236','30383C','363F44']); save('rubber',c*(1+.25*bar)[...,None]*grain(.03),blur(bar,1)*1.1,1.0)
-# канат: витые пряди
-k=X%32; t=((Y+np.where(X//32%2==0,k,-k))%32)/32; st=np.sin(t*np.pi); col=np.sqrt(np.clip(1-((k-15.5)/17)**2,0,1)); c=steps(px(np.clip(st*.75+noise(64,oct=1)*.25,0,.99)),['8C7149','A68A5C','B79B6B','C8AF7F','D8C097']); save('rope',c,col*st*1.2,1.0)
-# ткань навеса: полосы, складки, строчка
-k=X%64; s=(k<32).astype(float); wv=((X//2+Y//2)%2)*.05; n=noise(5,2,3); c=mix(steps(px(n),['E4DAC4','EDE4D0','F4ECDB']),steps(px(n),['469488','4FA094','5BAB9F']),s); ed=((k==0)|(k==31)).astype(float); st=(((k==4)|(k==27)|(k==36)|(k==59))&(Y%8<4)).astype(float); c=c*(1-wv-.2*ed)[...,None]; c=mix(c,hx('F7F0E0')*np.ones((N,N,3)),st*.5); save('cloth',c,noise(8,2,2)*1.4,1.6)
-# вода: слои ряби
-n=.6*noise(8,20,4)+.4*noise(16,40,2); c=steps(px(n),['2C6173','316B7F','36768A','3F8598','55A0AC','7FC2C6']); save('water',c,n*.6,1.0)
+            if q!='.': z=((X//P%8)==b+1)&((Y//P%8)==a+1)&(((X//64)+(Y//64))%2==0)&~e; c=put(c,z,hx('E6DFCB')); h=np.where(z,5,h)
+    finish(name,put(c,e,hx('8E7B5C')),h,grid=.09)
+tile('tile_step',["....##","....##","..##..","..##..","##....","##...."]); tile('tile_ring',[".####.","##..##","#....#","#....#","##..##",".####."])
+# бетон: выбоины и выступы
+h=np.full((N,N),4); pit=up(R.random((M,M))<.035); nub=up(R.random((M,M))<.02); big=patch(.07,6); h=h-pit*3+nub*1-big*2; c=mosaic(['8A8580','938E89','9B9791','A39F99','AAA69F'],4,.55); c=put(c,big,mosaic(['7E7974','86817B'])); c=put(c,pit,hx('5B5752')); c=put(c,nub,hx('BDB8AE')); sl=(X%128<2)|(Y%128<2); finish('concrete',put(c,sl,hx('5F5B56')),np.where(sl,0,h),grid=.08,edge=.8)
+# песок
+h=up((noise(6)*4).astype(int)); finish('sand',mosaic(['C19A5E','CBA569','D5B075','DEBB82','E5C591'],5,.5),h,edge=.55,deep=2)
+# доски
+row=Y//32; iy=Y%32; off=np.array([0,11,21,6,27,16,3,23])[row]*P; ix=(X+off)%N; e=(iy<2)|(iy>30)|(ix<2); v=np.array([.35,.8,.1,.6,.95,.25,.7,.45])[row]
+g=up(pal(np.clip(.55*noise(4,32,2)+.45*noise(8,32,1)*1,0,.999),['7A4E2A','8A5A32','98663A','A57244','B07D4D'])).astype(float)*(.84+.3*v)[...,None]; kn=up(R.random((M,M))<.018)&(iy>8)&(iy<24); g=put(g,kn,hx('5A371C')); nail=((ix//P==1)|(ix//P==30))&(iy//P==1); g=put(g,nail,hx('98938C')); finish('planks',put(g,e,hx('2E1C0F')),np.where(e,0,3+(v*2).astype(int))+nail*2-kn*1)
+# металл: листы с болтами и заплатками стёртой краски
+def metal(name,cols,worn,bolt='8B8994',frac=.16,gap='17171C'):
+    I=(X//128)+(Y//64)*2; ix,iy=(X+(Y//64%2)*0)%128,Y%64; e=(ix<2)|(iy<2)|(ix>126)|(iy>62); c=mosaic(cols,4,.4); c=put(c,patch(frac,5),mosaic(worn,6,.7)); b=((ix//P==1)|(ix//P==14))&((iy//P==1)|(iy//P==6)); c=put(c,b,hx(bolt)); finish(name,put(c,e,hx(gap)),np.where(e,0,3)+b*3,grid=.07)
+metal('metal_dark',['3D3D49','44444F','4A4A56','51515C'],['5C5B66','686670']); metal('metal_amber',['B0782A','BD8430','C98F37','D39A42'],['8A6233','E0B469'],'E5C07C'); metal('copper',['3E7A68','488A75','529783','5CA38E'],['8A5536','9A6240','A86E49'],'A3A098',.48,'2A211A')
+# гофра: контейнеры и стены
+def corr(name,cols,rust,frac):
+    k=X%16; h=np.select([k<2,k<4,k<10,k<12],[1,2,3,2],0); c=mosaic(cols,4,.3); low=up(noise(10,3,2)*.55+np.repeat(np.linspace(0,1,M)[:,None]%.5*2,M,1)*.45>1-frac); c=put(c,low,mosaic(rust,8,.8)); finish(name,c*np.select([k<2,k<10,k<12],[.8,1.06,.84],.62)[...,None],h,grid=.07,edge=.5,deep=1)
+corr('metal',['35685F','3C746A','448075','4C8A7E'],['7A4A2C','8B5733','6D4028'],.16); corr('corrugated',['7D7C84','88878E','929198','9C9BA1'],['7D4427','93532F','A56239'],.36); corr('wall_dark',['2A2B30','2E2F34','323338','37383D'],['26272B','3E3E42'],.15)
+# черепица рядами
+r=Y//32; iy=Y%32; ix=(X+(r%2)*16)%32; k=((X+(r%2)*16)%N)//32+r*8; v=R.random(64)[k]; prof=np.select([ix<4,ix<8,ix<24,ix<28],[1,3,5,3],1); lip=(iy>=24); h=prof+lip*3+(v*2).astype(int); c=mosaic(['8E3F26','9E4A2D','AD5534','B9603D','C46C48'],6,.6)*(.84+.3*v)[...,None]; finish('roof',c*np.select([ix<3,ix<24],[.6,1.04],.82)[...,None],h,edge=.85)
+# резина, канат, ткань, ремни
+finish('rubber',mosaic(['232328','29292F','303037'],6,.6),up((np.indices((M,M)).sum(0)%4<1)*1+0)); k=(X+Y*1)%16; finish('rope',mosaic(['A0834F','B2945D','C3A56D','D0B47E'],6,.6),np.where(k<3,0,2+(k>7)),grid=.04)
+w=np.where((X//2+Y//2)%2,1.05,.95)[...,None]; c=mosaic(['5E5F37','65663C','6C6D42','737448'],3,.2)*w; st=((X%128//4==2)&(Y%16<10))|((Y%128//4==3)&(X%16<10)); sm=(X%128<2)|(Y%128<2); c=put(c,st,hx('C9B47E')); finish('cloth',put(c,sm,hx('35361E')),np.where(sm,0,2)+st*1,grid=.02)
+# вода
+v=np.clip(.6*noise(4,10,3)+.4*noise(8,32,1),0,.999); finish('water',up(pal(v,['1D5068','235B74','2A6780','33748B','3F8396','5A9DA8'])).astype(float),np.zeros((N,N)),grid=.04)
+# ящик и ставня: цельная грань, снята с листа
+im=Image.open(H0+'/concept/materials.png').convert('RGB')
+def face(name,i,side,gain):
+    x,y=[186,478,771,1072][i%4],[99,370,645,922][i//4]; h=113; q=[(x-h,y+54),(x,y+108),(x,y+246),(x-h+2,y+190)] if side=='L' else [(x,y+108),(x+h,y+54),(x+h-2,y+190),(x,y+246)]
+    a=im.transform((N//2,N//2),Image.QUAD,[c for p in(q[0],q[3],q[2],q[1]) for c in p],Image.BICUBIC); Image.fromarray(np.clip(np.array(a,float)*gain+4,0,255).astype(np.uint8)).save(T+name+'.png')
+face('crate',7,'R',1.45); face('shutter',5,'L',1.2)

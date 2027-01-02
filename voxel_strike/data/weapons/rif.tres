@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 id = "rif"
-title = "РИФ"
-kind = "Карабин"
-price = 2100
+title = "AK-47"
+kind = "Автомат"
+price = 2700
 automatic = true
 magazine = 30
 reserve = 90

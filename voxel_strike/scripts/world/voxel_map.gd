@@ -150,10 +150,12 @@ func _quad(o: Vector3, ua: int, va: int, w: float, h: float, n: Vector3, m: int,
 	var s := _surface(o + (du + dv) * 0.5 - n * 0.01, m)
 	var b: int = s[0].size()
 	var pts := [o, o + du, o + du + dv, o + dv]
+	var whole := m == Mats.CRATE or m == Mats.SHUTTER          # рисунок по грани целиком
+	var rep := Vector2(maxf(1.0, roundf(w / maxf(h, 0.01))) if m == Mats.CRATE else 1.0, maxf(1.0, roundf(h / maxf(w, 0.01))) if m == Mats.CRATE else 1.0)
 	for i in 4:
 		s[0].append(pts[i])
 		s[1].append(n)
-		s[2].append(_uv(pts[i], n))
+		s[2].append(Vector2([0.0, 1.0, 1.0, 0.0][i], [1.0, 1.0, 0.0, 0.0][i]) * rep if whole else _uv(pts[i], n))
 		var l := AO[(ao >> (i * 2)) & 3]
 		s[3].append(Color(l, l, minf(1.0, l * 1.04)))
 	var flip := du.cross(dv).dot(n) > 0.0

@@ -1,10 +1,5 @@
 class_name Hud extends Control
 const COLORS: Array[String] = ["", "d9dee0", "ffffff", "9fd4f5", "5b8ff0", "b48cf0", "f06a5a", "f5a050", "f5e070", "7ee08a", "66e8d0", "f59ac8"]
-const GUNS := {
-	"shtrih": ["..................", ".###############..", "#################.", ".################.", "..####.##.........", "..####............", ".####.............", ".####............."],
-	"roy": ["......####........", "..############....", "..##############..", "####..########....", "#.....###.##......", "......###.##......", "..........##......", "..........##......"],
-	"rif": ["..........#.....#.", "####..############", "##################", "######.#####......", "##...##..###......", ".....##...###.....", "...........##.....", ".................."],
-	"linza": [".....#######......", "......#.#.........", "##.###############", "###########.......", "####.##.##........", "##...#............", "..................", ".................."]}
 ## Боевой интерфейс. Рисуется одним узлом, данные берёт у площадки.
 var arena: Arena
 var info: Dictionary = {}          ## матч: score, time, alive, phase, money, status
@@ -127,15 +122,9 @@ func _fade(r: Rect2, left: bool) -> void:
 	draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([a, b, b, a]))
 
 func _gun(id: String, o: Vector2, u: float, col: Color) -> void:
-	var rows: Array = GUNS[id]
-	for y in rows.size():
-		var r: String = rows[y]
-		var x := 0
-		while x < r.length():
-			var w := 0
-			while x + w < r.length() and r[x + w] == "#": w += 1
-			if w > 0: draw_rect(Rect2(o + Vector2(x, y) * u, Vector2(w, 1) * u), col)
-			x += maxi(w, 1)
+	var t := WeaponModels.icon(id)
+	var k := minf(18.0 * u / t.get_width(), 8.0 * u / t.get_height())
+	draw_texture_rect(t, Rect2(o + Vector2(18.0 * u - t.get_width() * k, (8.0 * u - t.get_height() * k) * 0.5), t.get_size() * k), false, col)
 
 func _inventory(p: Fighter, s: Vector4, h: float) -> void:
 	var a := 1.0 if Settings.flag("inventory") else clampf(_inv_t, 0.0, 1.0)

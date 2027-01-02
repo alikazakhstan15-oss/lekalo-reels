@@ -263,7 +263,14 @@ func _shoot() -> void:
 			_next_shot = _t + w.data.interval + rng.randf_range(0.03, 0.16)
 
 func buy(l: Loadout) -> void:
-	if l.money >= 4000 and index % 5 == 4 and l.primary == "": l.buy("linza")
-	elif l.money >= 2100 and l.primary != "rif" and l.primary != "linza": l.buy("rif")
-	elif l.money >= 1350 and l.primary == "" and (l.money < 1900 or rng.randf() < 0.5): l.buy("roy")
+	const RIFLES: Array[String] = ["rif", "m4a4", "galil", "famas", "m4a1s", "rif"]
+	const SMGS: Array[String] = ["roy", "mp9", "ump45", "mp7", "bizon", "mp5sd"]
+	if l.primary == "" or l.primary in SMGS:
+		if l.money >= 4000 and index % 5 == 4 and l.primary == "": l.buy("linza")
+		elif l.money >= 1800:
+			var can := RIFLES.filter(func(id: String) -> bool: return l.can_buy(id))
+			if not can.is_empty(): l.buy(can[rng.randi() % can.size()])
+		elif l.primary == "" and l.money >= 1050 and (l.money < 1700 or rng.randf() < 0.5):
+			var can := SMGS.filter(func(id: String) -> bool: return l.can_buy(id))
+			if not can.is_empty(): l.buy(can[rng.randi() % can.size()])
 	if l.money >= 900 and index % 3 == 1: l.buy("screen")

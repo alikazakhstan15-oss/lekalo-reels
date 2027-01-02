@@ -241,10 +241,7 @@ const EN := {
 	"Арсенал": "Arsenal",
 	"Профиль": "Profile",
 	"5 × 5   /   ПЕРЕХВАТ": "5 × 5   /   INTERCEPT",
-	"ВОЛНОРЕЗ": "BREAKWATER",
 	"В БОЙ": "FIGHT",
-	"ПОЛИГОН": "RANGE",
-	"ПРОФИЛЬ": "PROFILE",
 	"Сыгранных матчей пока нет": "No matches played yet",
 	"Матчей: %d   Побед: %d   Точность: %d%%": "Matches: %d   Wins: %d   Accuracy: %d%%",
 	"Поражение": "Defeat",
@@ -255,6 +252,21 @@ const EN := {
 	"Видео": "Video",
 	"Звук": "Sound",
 	"НАСТРОЙКИ": "SETTINGS",
+	"ИГРАТЬ": "PLAY",
+	"АРСЕНАЛ": "ARSENAL",
+	"ПРОФИЛЬ": "PROFILE",
+	"ГЛАВНАЯ": "HOME",
+	"МАТЧ С БОТАМИ": "BOT MATCH",
+	"ПОЛИГОН": "RANGE",
+	"ВОЛНОРЕЗ": "BREAKWATER",
+	"Волнорез   /   5 × 5": "Breakwater   /   5 × 5",
+	"Позывной": "Callsign",
+	"Урон": "Damage",
+	"Мобильность": "Mobility",
+	"Темп": "Fire rate",
+	"Пистолет-пулемёт": "Submachine gun",
+	"%s   /   Цена %d": "%s   /   Price %d",
+	"Урон %d   В голову ×%s   Магазин %d / %d\nИнтервал %d мс   Перезарядка %.2f с": "Damage %d   Head ×%s   Magazine %d / %d\nInterval %d ms   Reload %.2f s",
 	"Расположение кнопок": "Button placement",
 	"Положи телефон неподвижно и нажми калибровку": "Lay the phone still and tap calibrate",
 	"Калибровать дрейф": "Calibrate drift",
@@ -312,7 +324,7 @@ const EN := {
 	"Точное": "Precision",
 	"Пистолет": "Pistol",
 	"Карабин": "Carbine",
-	"Автомат": "Submachine gun"}
+	"Автомат": "Assault rifle"}
 
 static func install() -> void:
 	var t := Translation.new()

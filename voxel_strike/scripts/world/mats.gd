@@ -1,8 +1,8 @@
 class_name Mats
 ## Общие материалы мира и моделей. Один материал — одна поверхность.
-enum {AIR, PLASTER, SANDSTONE, TILE_STEP, TILE_RING, CONCRETE, PAVING, PLANKS, METAL, AMBER, DARK, COPPER, ROOF, RUBBER, ROPE, CLOTH}
-const NAMES: Array[String] = ["", "plaster", "sandstone", "tile_step", "tile_ring", "concrete", "paving", "planks", "metal", "metal_amber", "metal_dark", "copper", "roof", "rubber", "rope", "cloth"]
-const SURFACE: Array[String] = ["", "stone", "stone", "stone", "stone", "stone", "stone", "wood", "metal", "metal", "metal", "metal", "stone", "wood", "wood", "wood"]
+enum {AIR, PLASTER, SANDSTONE, TILE_STEP, TILE_RING, CONCRETE, PAVING, PLANKS, METAL, AMBER, DARK, COPPER, ROOF, RUBBER, ROPE, CLOTH, CORRUGATED, MOSS, SAND, CRATE, SHUTTER}
+const NAMES: Array[String] = ["", "plaster", "sandstone", "tile_step", "tile_ring", "concrete", "paving", "planks", "metal", "metal_amber", "metal_dark", "copper", "roof", "rubber", "rope", "cloth", "corrugated", "moss", "sand", "crate", "shutter"]
+const SURFACE: Array[String] = ["", "stone", "stone", "stone", "stone", "stone", "stone", "wood", "metal", "metal", "metal", "metal", "stone", "wood", "wood", "wood", "metal", "stone", "stone", "wood", "wood"]
 static var _cache: Dictionary = {}
 
 static func world(m: int) -> StandardMaterial3D:
