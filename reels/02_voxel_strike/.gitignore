@@ -1,0 +1,8 @@
+mix_raw.wav
+# файлы из пака: берутся из архива, ссылка в reels/PACK_INDEX.md
+assets/cat*.png
+assets/hacker*.png
+assets/rock/
+assets/scream/
+assets/boom/
+assets/sfx/

@@ -18,7 +18,7 @@ func _ready() -> void:
 		if has_method("_tick_" + a[1]): call("_tick_" + a[1], i)
 		await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()
-		if a[1] == "hero": im.save_png("%s/%04d.png" % [a[0], i])
+		if a[1] in ["hero", "turn"]: im.save_png("%s/%04d.png" % [a[0], i])
 		else: im.save_jpg("%s/%04d.jpg" % [a[0], i], 0.93)
 	get_tree().quit()
 
@@ -83,3 +83,35 @@ func _hero(_t: float) -> void:
 func _tick_hero(i: int) -> void:
 	_m.look = _m.look.lerp(Vector2(-0.9, 0) if i < 22 else (Vector2(0.9, 0) if i < 48 else Vector2(0, 0)), 0.2)
 	_m.idle(1.0 / 30.0, PI)
+
+var _gun := Node3D.new()
+func _gun_scene() -> void:
+	main.queue_free()
+	await get_tree().process_frame
+	get_viewport().transparent_bg = true
+	add_child(_gun)
+	var id := "rif"
+	var p := WeaponModels.parts(id)
+	var bb: AABB = (p.whole as ArrayMesh).get_aabb()
+	for i in 3:
+		var m := MeshInstance3D.new()
+		m.mesh = [p.body, p.bolt, p.mag][i]
+		m.material_override = Mats.model(id)
+		m.position = -bb.get_center() + (WeaponModels.POINTS[id].mag if i == 2 else Vector3.ZERO)
+		_gun.add_child(m)
+	_gun.scale = Vector3.ONE / bb.size.z
+	var c := Camera3D.new()
+	c.fov = 30
+	c.position = Vector3(0, 0, 2.3)
+	add_child(c)
+	c.make_current()
+	for q: Array in [[Vector3(-40, -30, 0), 1.7, Color("fff3dc")], [Vector3(-10, 140, 0), 1.3, Color("9fd0ff")], [Vector3(10, 30, 0), 0.7, Color.WHITE]]:
+		var l := DirectionalLight3D.new()
+		l.rotation_degrees = q[0]
+		l.light_energy = q[1]
+		l.light_color = q[2]
+		add_child(l)
+func _turn(_t: float) -> void: await _gun_scene()
+func _tick_turn(i: int) -> void: _gun.rotation = Vector3(0.12, PI / 2 + TAU * i / 60.0, 0)
+func _clip(t: float) -> void:            # бой без интерфейса для карточек
+	await _bot_play(t, false, int(OS.get_cmdline_user_args()[4]))
