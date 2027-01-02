@@ -78,37 +78,31 @@ static func water(parent: Node3D, center: Vector3, size: Vector2) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
-## Полигон: игрок в (0,0,0) смотрит на север, плитка в 9 блоках.
+## Полигон: зал под балками. Игрок в центре на разметке; на севере боты, на юге стена спрея с кнопками.
+const SPRAY_Z := 10.0
 static func make_range() -> VoxelMap:
 	var m := VoxelMap.new()
-	m.init_grid(Vector3i(-16, -2, -20), Vector3i(32, 10, 30))
-	m.fill(Vector3i(-16, -2, -20), Vector3i(15, -1, 9), Mats.PAVING)
-	m.paint(Vector3i(-3, -1, -2), Vector3i(2, -1, 2), Mats.TILE_STEP)
-	m.fill(Vector3i(-16, 0, -20), Vector3i(-14, 4, 9), Mats.PLASTER)
-	m.fill(Vector3i(13, 0, -20), Vector3i(15, 4, 9), Mats.PLASTER)
-	m.fill(Vector3i(-16, 0, 7), Vector3i(15, 3, 9), Mats.PLASTER)
-	m.paint(Vector3i(-16, 0, -20), Vector3i(15, 0, 9), Mats.SANDSTONE)
-	m.fill(Vector3i(-16, 0, -20), Vector3i(15, 0, -19), Mats.CONCRETE)
-	m.fill(Vector3i(-16, 5, 7), Vector3i(15, 5, 9), Mats.ROOF)
-	m.fill(Vector3i(-4, 0, -10), Vector3i(3, 4, -10), Mats.TILE_STEP)           # размеченная стена
-	m.fill(Vector3i(-5, 0, -10), Vector3i(-5, 5, -10), Mats.SANDSTONE)
-	m.fill(Vector3i(4, 0, -10), Vector3i(4, 5, -10), Mats.SANDSTONE)
-	m.fill(Vector3i(-5, 5, -10), Vector3i(4, 5, -10), Mats.SANDSTONE)
-	m.fill(Vector3i(-13, 0, -14), Vector3i(-6, 3, -14), Mats.PLASTER)
-	m.fill(Vector3i(5, 0, -16), Vector3i(12, 2, -16), Mats.CORRUGATED)
-	m.detail(Vector3(5, 0, -11.2), Vector3(8, 0.4, 0.2), Mats.DARK)
-	m.detail(Vector3(-9, 0, -3), Vector3(2, 1.25, 1), Mats.CRATE, true)
-	m.detail(Vector3(6, 0, -4), Vector3(1, 1.25, 1), Mats.CRATE, true)
-	m.detail(Vector3(7, 0, -4), Vector3(1, 2.0, 1), Mats.CRATE, true)
-	m.detail(Vector3(9, 0, 2), Vector3(2, 0.5, 3), Mats.SANDSTONE, true)          # ступени и низкая балка
-	m.detail(Vector3(11, 0, 2), Vector3(2, 1.0, 3), Mats.SANDSTONE, true)
-	m.detail(Vector3(-13, 1.45, 1), Vector3(4, 0.4, 2), Mats.PLANKS, true)
-	m.detail(Vector3(-9.3, 0, 1), Vector3(0.3, 1.45, 0.3), Mats.PLANKS, true)
-	m.detail(Vector3(-9.3, 0, 2.7), Vector3(0.3, 1.45, 0.3), Mats.PLANKS, true)
-	m.detail(Vector3(-13.5, 3.1, -6), Vector3(5.5, 0.12, 5), Mats.CLOTH)
-	m.detail(Vector3(-8.1, 0, -6), Vector3(0.12, 3.1, 0.12), Mats.PLANKS)
-	m.detail(Vector3(-8.1, 0, -1.2), Vector3(0.12, 3.1, 0.12), Mats.PLANKS)
+	m.init_grid(Vector3i(-20, -2, -24), Vector3i(40, 12, 38))
+	m.fill(Vector3i(-20, -2, -24), Vector3i(19, -1, 13), Mats.CONCRETE)
+	for w: Array in [[-20, -24, -19, 13], [18, -24, 19, 13], [-20, -24, 19, -23], [-20, 10, 19, 13]]:
+		m.fill(Vector3i(w[0], 0, w[1]), Vector3i(w[2], 6, w[3]), Mats.CONCRETE)
+		m.paint(Vector3i(w[0], 0, w[1]), Vector3i(w[2], 0, w[3]), Mats.DARK)
+		m.paint(Vector3i(w[0], 6, w[1]), Vector3i(w[2], 6, w[3]), Mats.DARK)
+	for x: int in [-18, 14]:                                 # гофра по бокам
+		m.fill(Vector3i(x, 0, -18), Vector3i(x + 3, 2, -17), Mats.METAL if x < 0 else Mats.CORRUGATED)
+		m.fill(Vector3i(x, 3, -18), Vector3i(x + 3, 4, -17), Mats.AMBER if x < 0 else Mats.METAL)
+	m.fill(Vector3i(-7, 0, 9), Vector3i(6, 6, 9), Mats.DARK)                       # щит спрея
+	m.fill(Vector3i(-2, -1, -2), Vector3i(1, -1, 1), Mats.DARK)
+	for d: Array in [[-2.1, -2.1, 4.2, 0.1], [-2.1, 2.0, 4.2, 0.1], [-2.1, -2.0, 0.1, 4.0], [2.0, -2.0, 0.1, 4.0]]: m.detail(Vector3(d[0], 0.0, d[1]), Vector3(d[2], 0.02, d[3]), Mats.AMBER)
+	for z: float in [-5.0, -10.0, -15.0, -20.0]: m.detail(Vector3(-17.9, 0.0, z), Vector3(35.8, 0.015, 0.08), Mats.AMBER)
+	for z: float in [-20.0, -13.0, -6.0, 1.0, 8.0]:           # фермы и колонны
+		m.detail(Vector3(-20, 6.9, z), Vector3(40, 0.5, 0.5), Mats.DARK)
+		m.detail(Vector3(-20, 8.2, z + 0.1), Vector3(40, 0.3, 0.3), Mats.DARK)
+		for i in 13: m.detail(Vector3(-18.6 + i * 3.0, 7.4, z + 0.15), Vector3(0.2, 0.9, 0.2), Mats.DARK)
+		for x: float in [-18.05, 17.65]: m.detail(Vector3(x, 0, z), Vector3(0.4, 7, 0.5), Mats.DARK)
+	for x: float in [-12.0, -4.0, 4.0, 12.0]: m.detail(Vector3(x - 0.2, 8.5, -24), Vector3(0.4, 0.3, 38), Mats.DARK)
+	for x: float in [-20.0, 9.0]: m.detail(Vector3(x, 8.8, -24), Vector3(11, 0.15, 38), Mats.CORRUGATED)
+	for c: Array in [[-17.6, 4.5, 1.2], [-17.6, 6.0, 1.0], [16.3, 4.0, 1.3], [16.4, 5.6, 1.1], [-15.9, -16.0, 1.2], [13.0, -18.0, 1.2]]: m.detail(Vector3(c[0], 0, c[1]), Vector3(c[2], c[2], c[2]), Mats.CRATE, true)
 	m.build()
 	light(m)
-	water(m, Vector3(0, -1.4, -120), Vector2(300, 200))
 	return m

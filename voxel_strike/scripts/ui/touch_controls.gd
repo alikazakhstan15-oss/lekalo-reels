@@ -6,15 +6,21 @@ const LOOK := "look"
 const JOY := "joy"
 ## Кнопка: [угол, x, y, радиус]. Отступы от угла безопасной области.
 const BASE := {
-	"fire": ["R", 150, 225, 60], "jump": ["R", 62, 340, 38], "crouch": ["R", 64, 96, 38], "reload": ["R", 268, 92, 36],
-	"swap": ["R", 360, 64, 34], "scope": ["R", 268, 330, 38], "inspect": ["R", 440, 142, 26], "use": ["R", 420, 250, 46],
-	"screen": ["R", 330, 190, 32], "walk": ["L", 330, 138, 30], "fire_l": ["L", 90, 400, 44], "joy": ["L", 175, 175, 92]}
+	"joy": ["L", 178, 178, 94], "fire_l": ["L", 92, 394, 46], "walk": ["L", 338, 120, 30],
+	"fire": ["R", 168, 232, 64], "scope": ["R", 306, 318, 42], "jump": ["R", 58, 352, 42], "crouch": ["R", 60, 104, 42], "reload": ["R", 300, 112, 36],
+	"inspect": ["R", 404, 84, 26], "use": ["R", 436, 232, 46], "screen": ["R", 414, 330, 32],
+	"slot0": ["R", 92, 502, 28], "slot1": ["R", 92, 438, 28]}
+## Готовые наборы: что стоит иначе, чем в BASE. Левша — зеркало первого.
+const PRESETS := [{},
+	{"scope": [300, 560, 44], "use": [420, 560, 44], "jump": [62, 340, 44], "screen": [424, 210, 32]},
+	{"fire_l": [110, 394, 46], "jump": [250, 560, 44], "scope": [356, 560, 44], "crouch": [462, 560, 42], "use": [62, 110, 46], "reload": [306, 120, 38], "screen": [300, 330, 34]},
+	{}]
+const SLOT_W := 2.9               ## плашка оружия: ширина к высоте
 const ICONS := {
 	"fire": ["....##....", "...####...", "...####...", "...####...", "..######..", "..######..", "..######..", "..........", "..######..", "..######.."],
 	"jump": ["....##....", "...####...", "..######..", ".########.", "....##....", "....##....", "....##....", "..........", ".########.", "........"],
 	"crouch": [".########.", "..........", "....##....", "....##....", "....##....", ".########.", "..######..", "...####...", "....##....", ".........."],
 	"reload": ["...####.#.", "..##..###.", ".##...###.", ".#........", ".#......#.", ".#......#.", ".##....##.", "..##..##..", "...####...", ".........."],
-	"swap": ["......#...", "......##..", ".########.", "......##..", "......#...", "...#......", "..##......", ".########.", "..##......", "...#......"],
 	"scope": ["...####...", "..#....#..", ".#..##..#.", ".#..##..#.", ".#.####.#.", ".#..##..#.", ".#......#.", "..#....#..", "...####...", ".........."],
 	"inspect": ["..........", "...####...", ".##....##.", "#...##...#", "#..####..#", "#...##...#", ".##....##.", "...####...", "..........", ".........."],
 	"use": ["....#.#...", "..#.#.#.#.", "..#.#.#.#.", "..#.#.#.#.", "..#######.", "#.#######.", "#########.", ".########.", "..######..", "...####..."],
@@ -31,6 +37,8 @@ var _joy_vec := Vector2.ZERO
 var _edit_grab := Vector2.ZERO
 var _pos: Dictionary = {}
 var _undo: Array = []
+var _from := Vector2.ZERO
+var _moved := false
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -42,7 +50,7 @@ func _ready() -> void:
 			relayout())
 	relayout.call_deferred()
 
-func layout_key() -> String: return "l%d" % Settings.idx("layout")
+func layout_key() -> String: return "s%d" % Settings.idx("layout")
 
 func relayout() -> void:
 	var s := Ui.safe(self)
@@ -51,18 +59,13 @@ func relayout() -> void:
 	_pos.clear()
 	for id: String in BASE:
 		var b: Array = BASE[id]
-		if id == "fire_l" and mode == 0: continue
-		var x: float = b[1]
-		var y: float = b[2]
-		var r: float = b[3]
-		if mode == 2 and id == "scope": x = 250; y = 400; r = 42
-		if mode == 2 and id == "fire_l": x = 120; y = 430; r = 50
+		var q: Array = PRESETS[mode].get(id, [b[1], b[2], b[3]])
 		var left: bool = b[0] == "L"
 		if mode == 3: left = not left
-		var c: Array = o.get(id, [x, y, 1.0, 0.62])
-		if c.size() != 4: c = [x, y, 1.0, 0.62]
-		r *= clampf(c[2], 0.6, 1.8)
-		_pos[id] = {"c": Vector2(s.x + c[0] if left else size.x - s.z - c[0], size.y - s.w - c[1]), "r": r, "a": clampf(c[3], 0.15, 1.0), "left": left, "raw": c}
+		var c: Array = (o.get(id, []) as Array).duplicate()
+		if c.size() != 5: c = [q[0], q[1], 1.0, 0.7, 1.0]          # место, размер, прозрачность, видимость
+		var r: float = q[2] * clampf(c[2], 0.5, 2.0)
+		_pos[id] = {"c": Vector2(s.x + c[0] if left else size.x - s.z - c[0], size.y - s.w - c[1]), "r": r, "w": SLOT_W if id.begins_with("slot") else 1.0, "a": clampf(c[3], 0.1, 1.0), "on": c[4] > 0.5, "left": left, "raw": c}
 	queue_redraw()
 
 func set_hidden(id: String, h: bool) -> void:
@@ -70,12 +73,19 @@ func set_hidden(id: String, h: bool) -> void:
 		hidden_ids[id] = h
 		queue_redraw()
 
+## Кнопка нажимается: не убрана игроком и нужна сейчас.
+func usable(id: String) -> bool:
+	if editing: return true
+	if hidden_ids.get(id, false) or not _pos[id].on: return false
+	return not id.begins_with("slot") or (rig != null and rig.fighter != null and rig.fighter.weapons[int(id.right(1))] != null)
+
 func button_at(p: Vector2) -> String:
 	var best := ""
-	var bd := 1.25
+	var bd := 1.18
 	for id: String in _pos:
-		if id == JOY or (hidden_ids.get(id, false) and not editing): continue
-		var d: float = p.distance_to(_pos[id].c) / _pos[id].r
+		if id == JOY or not usable(id): continue
+		var v: Vector2 = (p - _pos[id].c).abs() / _pos[id].r
+		var d := maxf(v.x / _pos[id].w, v.y)
 		if d < bd:
 			bd = d
 			best = id
@@ -100,6 +110,8 @@ func _down(i: int, p: Vector2) -> void:
 		selected = b
 		_owner[i] = b
 		_edit_grab = _pos[b].c - p
+		_from = p
+		_moved = false
 		_undo.append((Settings.layouts.get(layout_key(), {}) as Dictionary).duplicate(true))
 		layout_edited.emit()
 		queue_redraw()
@@ -135,7 +147,8 @@ func _drag(i: int, p: Vector2, rel: Vector2) -> void:
 	if not _owner.has(i): return
 	var b: String = _owner[i]
 	if editing:
-		_move_button(b, p + _edit_grab)
+		_moved = _moved or p.distance_to(_from) > 8.0          # короткое касание только выбирает
+		if _moved: _move_button(b, p + _edit_grab)
 		return
 	if b == JOY: _joy(p)
 	elif b == LOOK or b == "fire" or b == "scope" or b == "jump": rig.look(rel)
@@ -161,7 +174,7 @@ func _move_button(id: String, c: Vector2) -> void:
 	var s := Ui.safe(self)
 	c = c.clamp(Vector2(s.x + 20, s.y + 20), size - Vector2(s.z + 20, s.w + 20))
 	var left: bool = _pos[id].left
-	_store(id, [c.x - s.x if left else size.x - s.z - c.x, size.y - s.w - c.y, _pos[id].raw[2], _pos[id].raw[3]])
+	_store(id, [c.x - s.x if left else size.x - s.z - c.x, size.y - s.w - c.y, _pos[id].raw[2], _pos[id].raw[3], _pos[id].raw[4]])
 
 func _store(id: String, raw: Array) -> void:
 	var k := layout_key()
@@ -170,7 +183,16 @@ func _store(id: String, raw: Array) -> void:
 	relayout()
 
 func edit_selected(scale_v: float, alpha: float) -> void:
-	if selected != "": _store(selected, [_pos[selected].raw[0], _pos[selected].raw[1], scale_v, alpha])
+	if selected != "": _store(selected, [_pos[selected].raw[0], _pos[selected].raw[1], scale_v, alpha, _pos[selected].raw[4]])
+
+## Огонь и джойстик убрать нельзя: без них не поиграть.
+func can_hide(id: String) -> bool: return id != "" and id != "fire" and id != JOY
+
+func toggle_selected() -> void:
+	if not can_hide(selected): return
+	_undo.append((Settings.layouts.get(layout_key(), {}) as Dictionary).duplicate(true))
+	var c: Array = _pos[selected].raw
+	_store(selected, [c[0], c[1], c[2], c[3], 0.0 if c[4] > 0.5 else 1.0])
 
 func undo() -> void:
 	if _undo.is_empty(): return
@@ -182,16 +204,25 @@ func reset_layout() -> void:
 	Settings.layouts.erase(layout_key())
 	relayout()
 
-static func step_disc(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	var u := r / 4.0       # круг из четырёх ступеней, без наложений
+## Квадратная плашка со срезанными ступенькой углами: заливка и тонкая рамка.
+static func tile(ci: CanvasItem, c: Vector2, half: Vector2, fill: Color, edge: Color, line := 2.0) -> void:
 	c = c.round()
-	var prev := 0.0
-	for s: Array in [[1.0, 4.0], [2.0, 3.5], [3.0, 2.75], [4.0, 1.5]]:
-		var h: float = roundf(s[0] * u)
-		var w: float = roundf(s[1] * u)
-		ci.draw_rect(Rect2(c.x - w, c.y - h, w * 2, h - prev), col)
-		ci.draw_rect(Rect2(c.x - w, c.y + prev, w * 2, h - prev), col)
-		prev = h
+	half = half.round()
+	var k := roundf(minf(half.x, half.y) * 0.2)
+	ci.draw_rect(Rect2(c - Vector2(half.x - k, half.y), Vector2(half.x - k, half.y) * 2), fill)
+	for s: float in [-1.0, 1.0]: ci.draw_rect(Rect2(c.x + (half.x - k if s > 0 else -half.x), c.y - half.y + k, k, (half.y - k) * 2), fill)
+	for s: float in [-1.0, 1.0]:
+		var y := c.y + s * half.y - (line if s > 0 else 0.0)
+		var x := c.x + s * half.x - (line if s > 0 else 0.0)
+		ci.draw_rect(Rect2(c.x - half.x + k, y, (half.x - k) * 2, line), edge)
+		ci.draw_rect(Rect2(x, c.y - half.y + k, line, (half.y - k) * 2), edge)
+		for q: float in [-1.0, 1.0]:                          # ступенька угла
+			ci.draw_rect(Rect2(c.x + s * (half.x - k * 0.5) - k * 0.5, c.y + q * (half.y - k) - (line if q > 0 else 0.0), k, line), edge)
+			ci.draw_rect(Rect2(c.x + s * (half.x - k) - (line if s > 0 else 0.0), c.y + q * (half.y - k * 0.5) - k * 0.5, line, k), edge)
+
+static func chevron(ci: CanvasItem, c: Vector2, d: Vector2, u: float, col: Color) -> void:
+	var n := Vector2(d.y, d.x)
+	for i in range(-2, 3): ci.draw_rect(Rect2((c + n * i * u - d * absf(i) * u).round() - Vector2(u, u) * 0.5, Vector2(u, u)), col)
 
 static func icon(ci: CanvasItem, id: String, c: Vector2, size_px: float, col: Color) -> void:
 	var rows: Array = ICONS[id]
@@ -213,21 +244,36 @@ func _draw() -> void:
 	if not editing and rig and rig.fighter and not rig.fighter.alive: return
 	for id: String in _pos:
 		var b: Dictionary = _pos[id]
-		if hidden_ids.get(id, false) and not editing: continue
-		var a: float = b.a
-		if id == JOY:
-			var held: bool = _owner.values().has(JOY)
-			var c: Vector2 = _joy_origin if held and not editing else b.c
-			step_disc(self, c, b.r, Color(0.07, 0.11, 0.145, 0.34 * a))
-			step_disc(self, c + _joy_vec * b.r * 0.62, b.r * 0.42, Color(Ui.MILK, (0.75 if held else 0.45) * a))
-			if editing and selected == JOY: draw_arc(b.c, b.r + 6, 0, TAU, 32, Ui.TEAL, 3)
-			continue
-		var on: bool = _owner.values().has(id) and not editing
-		if rig and not editing:
-			if id == "crouch" and rig.crouch_on or id == "walk" and rig.walk_on or id == "scope" and rig.scope_on: on = true
-		var fire := id.begins_with("fire")
-		step_disc(self, b.c, b.r + 2.5, Color(Ui.MILK, 0.16 * a))
-		step_disc(self, b.c, b.r, Color(Ui.AMBER if fire else Ui.MILK, 0.85 * a) if on else Color(0.07, 0.11, 0.145, 0.62 * a))
-		icon(self, "fire" if fire else id, b.c, b.r * 1.05, Color(Ui.GRAPHITE, 0.95) if on else Color(Ui.AMBER if fire else Ui.MILK, minf(1.0, a * 1.45)))
-		if id == "use" and use_progress > 0.0: draw_arc(b.c, b.r + 7, -PI / 2, -PI / 2 + TAU * use_progress, 40, Ui.TEAL, 7)
-		if editing and selected == id: draw_arc(b.c, b.r + 6, 0, TAU, 32, Ui.TEAL, 3)
+		if not usable(id): continue
+		var a: float = b.a * (1.0 if b.on else 0.3)
+		var half := Vector2(b.r * b.w, b.r)
+		if id == JOY: _draw_joy(b, a)
+		elif id.begins_with("slot"): _draw_slot(id, b, a, half)
+		else:
+			var on: bool = _owner.values().has(id) and not editing
+			if rig and not editing:
+				if id == "crouch" and rig.crouch_on or id == "walk" and rig.walk_on or id == "scope" and rig.scope_on: on = true
+			var fire := id.begins_with("fire")
+			tile(self, b.c, half, Color(Ui.MILK, 0.62 * a) if on else Color(0.03, 0.04, 0.06, (0.5 if fire else 0.38) * a), Color(Ui.MILK, minf(1.0, 0.95 * a)), 3.0 if fire else 2.0)
+			icon(self, "fire" if fire else id, b.c, b.r * 1.1, Color(Ui.GRAPHITE, 0.95) if on else Color(Ui.MILK, minf(1.0, a * 1.4)))
+			if id == "use" and use_progress > 0.0: draw_arc(b.c, b.r * 1.3, -PI / 2, -PI / 2 + TAU * use_progress, 40, Ui.TEAL, 7)
+		if editing and selected == id: tile(self, b.c, half + Vector2(7, 7), Color(Ui.TEAL, 0.14), Ui.TEAL, 3.0)
+
+func _draw_joy(b: Dictionary, a: float) -> void:
+	var held: bool = _owner.values().has(JOY) and not editing
+	var c: Vector2 = _joy_origin if held else b.c
+	tile(self, c, Vector2(b.r, b.r), Color(0.03, 0.04, 0.06, 0.34 * a), Color(Ui.MILK, 0.6 * a))
+	for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		chevron(self, c + d * b.r * 0.8, d, roundf(b.r * 0.055), Color(Ui.MILK, (0.95 if held and _joy_vec.dot(d) > 0.4 else 0.4) * a))
+	tile(self, c + _joy_vec * b.r * 0.55, Vector2(b.r, b.r) * 0.38, Color(Ui.MILK, (0.7 if held else 0.4) * a), Color(Ui.MILK, a))
+
+func _draw_slot(id: String, b: Dictionary, a: float, half: Vector2) -> void:
+	var i := int(id.right(1))
+	var w: WeaponSim = rig.fighter.weapons[i] if rig and rig.fighter else null
+	var wid: String = w.data.id if w else ["rif", "shtrih"][i]
+	var cur := rig != null and rig.fighter != null and rig.fighter.slot == i
+	tile(self, b.c, half, Color(Ui.BLUE, 0.6 * a) if cur else Color(0.03, 0.04, 0.06, 0.42 * a), Color(Ui.MILK, (1.0 if cur else 0.5) * a))
+	var t := WeaponModels.icon(wid)
+	var k := minf(half.x * 1.35 / t.get_width(), half.y * 1.3 / t.get_height())
+	draw_texture_rect(t, Rect2((b.c - t.get_size() * k * 0.5).round() + Vector2(4, 0), t.get_size() * k), false, Color(Ui.MILK, minf(1.0, (1.4 if cur else 0.9) * a)))
+	Ui.text(self, b.c + Vector2(-half.x + 8, -half.y + 17), str(i + 1), 13, Color(Ui.MILK, a))

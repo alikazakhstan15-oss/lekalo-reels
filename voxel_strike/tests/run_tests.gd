@@ -29,13 +29,13 @@ func idle(w: WeaponSim, t: float) -> void:
 func _ready() -> void:
 	Engine.max_fps = 0
 	get_window().size = Vector2i(1600, 720)
-	_weapons()
-	_rules()
-	_armory()
-	_data()
-	if OS.get_cmdline_user_args().is_empty(): await _physics()
-	for m: String in (["_menu", "_bots_map", "_sessions"] if OS.get_cmdline_user_args().is_empty() else ["_full_match"]):
-		if has_method(m): await call(m)
+	# части для параллельного запуска: base, map, range; число — матч ботов с этим зерном; без аргументов — всё
+	var arg := OS.get_cmdline_user_args()
+	var parts := {"base": ["_weapons", "_rules", "_armory", "_data", "_physics", "_menu"], "map": ["_bots_map", "_sessions"], "range": ["_range", "_layout"]}
+	var run: Array = []
+	if arg.is_empty(): for k: String in parts: run.append_array(parts[k])
+	else: run = parts.get(arg[0], ["_full_match"])
+	for m: String in run: await call(m)
 	print("ИТОГ: пройдено %d, ошибок %d" % [ok, bad])
 	get_tree().quit(1 if bad else 0)
 
@@ -427,6 +427,142 @@ func _drag_ev(i: int, p: Vector2, rel: Vector2) -> void:
 	e.relative = rel
 	e.screen_relative = rel
 	get_viewport().push_input(e, true)
+
+func _aim(r: RangeArena, p: Vector3) -> void:
+	var d := p - r.player.eye()
+	r.player.cmd_yaw = atan2(-d.x, -d.z)
+	r.player.cmd_pitch = atan2(d.y, Vector2(d.x, d.z).length())
+
+func _shoot(r: RangeArena, n := 1) -> void:
+	for i in n:
+		r.rig.action("fire", true)
+		await steps(2)
+		r.rig.action("fire", false)
+		await steps(30)
+
+func _range() -> void:
+	print("Полигон")
+	var r := RangeArena.new()
+	r.start_weapon = "rif"
+	add_child(r)
+	await steps(90)
+	check("десять ботов перед игроком", r._targets.size() == 10 and r._targets.all(func(f: Fighter) -> bool: return f.alive and f.global_position.z < -2.0))
+	check("боты ходят", r._targets.any(func(f: Fighter) -> bool: return f.h_speed() > 0.5))
+	r.set_option("move", false)
+	await steps(40)
+	# сверху вниз список зон: стреляем в бота, которого не загораживают
+	var f: Fighter = r._targets[0]
+	for o in r._targets: if o != f: o.spawn(Vector3(-12 + r._targets.find(o) * 0.8, 0, -21), 0)
+	f.spawn(Vector3(2, 0, -8), 0)
+	r.set_option("heads", true)
+	await steps(5)
+	_aim(r, f.global_position + Vector3.UP * 0.95)
+	await _shoot(r)
+	check("только в голову: корпус не ранит", f.health == 100 and r.hits_n == 1, "%d %d" % [f.health, r.hits_n])
+	r.set_option("heads", false)
+	await _shoot(r)
+	check("попадание в корпус ранит", f.health < 100)
+	var n := 0
+	while r.kills == 0 and n < 8:
+		await _shoot(r)
+		n += 1
+	check("бот выбит и посчитан", r.kills == 1, str(r.kills))
+	await steps(60)
+	check("бот вернулся с полным здоровьем", f.alive and f.health == 100)
+	r.look_at_zone(true)
+	await steps(20)
+	for id: String in ["gun:mp9", "opt:bots", "opt:peek", "opt:slow"]:
+		var pad: Dictionary = r._pads.filter(func(p: Dictionary) -> bool: return p.act == id)[0]
+		var was: bool = r.opt.get(id.substr(4), false)
+		await steps(90)
+		_aim(r, (pad.box as AABB).get_center() + Vector3(0, 0, 0.3))
+		await _shoot(r)
+		if id == "gun:mp9": check("выстрел по кнопке выдаёт оружие", r.player.weapon().data.id == "mp9", r.player.weapon().data.id)
+		else: check("выстрел переключает " + id, r.opt[id.substr(4)] != was)
+	check("боты убраны, стенки стоят, время замедлено", r._targets.all(func(o: Fighter) -> bool: return not o.alive) and r._walls[0].collision_layer == 1 and Engine.time_scale == 0.5)
+	r.set_option("slow", false)
+	r.take("rif")
+	await steps(90)
+	r.look_at_zone(true)
+	await steps(5)
+	r.clear_series()
+	var got: Array[Vector2] = []
+	r.player.fired.connect(func(q: Dictionary, _h: Dictionary) -> void: got.append(q.recoil))
+	r.rig.action("fire", true)
+	await steps(150)
+	r.rig.action("fire", false)
+	var far := 0.0
+	for i in mini(got.size(), r._pattern.size()): far = maxf(far, got[i].distance_to(r._pattern[i]))
+	check("рисунок на щите совпадает с очередью", r._pattern.size() == 30 and got.size() >= 20 and far < 0.4, "%d %d %.2f" % [r._pattern.size(), got.size(), far])
+	print("    наибольшее расхождение, градусов: %.3f, пуль: %d" % [far, got.size()])
+	r.set_option("slow", true)
+	r.queue_free()
+	await steps(3)
+	check("после выхода время обычное", Engine.time_scale == 1.0)
+
+func _layout() -> void:
+	print("Раскладка кнопок")
+	var keep: Dictionary = Settings.layouts.duplicate(true)
+	var mode := Settings.idx("layout")
+	Settings.layouts.clear()
+	for m in 4:
+		Settings.put("layout", m)
+		var e := HudEditor.new()
+		add_child(e)
+		await steps(3)
+		var c := e._c
+		var clash := ""
+		for a: String in c._pos:
+			var ra := Rect2(c._pos[a].c - Vector2(c._pos[a].r * c._pos[a].w, c._pos[a].r), Vector2(c._pos[a].r * c._pos[a].w, c._pos[a].r) * 2)
+			if not Rect2(Vector2.ZERO, c.size).encloses(ra): clash += a + " за краем; "
+			for b: String in c._pos:
+				if a < b and ra.intersects(Rect2(c._pos[b].c - Vector2(c._pos[b].r * c._pos[b].w, c._pos[b].r), Vector2(c._pos[b].r * c._pos[b].w, c._pos[b].r) * 2)): clash += a + "×" + b + "; "
+		check("набор %d: кнопки на экране и не налезают" % m, clash == "", clash)
+		e.queue_free()
+		await steps(2)
+	Settings.put("layout", 0)
+	var ed := HudEditor.new()
+	add_child(ed)
+	await steps(3)
+	var tc := ed._c
+	var p0: Vector2 = tc._pos["jump"].c
+	tc._down(0, p0)
+	tc._drag(0, p0 + Vector2(-120, -60), Vector2(-120, -60))
+	tc._up(0, p0 + Vector2(-120, -60))
+	check("кнопка переезжает за пальцем", (tc._pos["jump"].c as Vector2).distance_to(p0 + Vector2(-120, -60)) < 12.0, str(tc._pos["jump"].c - p0))
+	var r0: float = tc._pos["jump"].r
+	tc.edit_selected(1.5, 0.5)
+	check("размер и прозрачность", absf(tc._pos["jump"].r / r0 - 1.5) < 0.01 and absf(tc._pos["jump"].a - 0.5) < 0.01)
+	tc.toggle_selected()
+	check("кнопка скрывается", not tc._pos["jump"].on)
+	check("огонь и джойстик скрыть нельзя", not tc.can_hide("fire") and not tc.can_hide("joy"))
+	var moved: Vector2 = tc._pos["jump"].c
+	ed.pick_set(1)
+	check("у другого набора своя расстановка", tc._pos["jump"].on and (tc._pos["jump"].c as Vector2).distance_to(moved) > 5.0)
+	ed.pick_set(0)
+	check("первая расстановка сохранилась", not tc._pos["jump"].on and tc._pos["jump"].c == moved)
+	tc.reset_layout()
+	check("сброс возвращает место", tc._pos["jump"].on and (tc._pos["jump"].c as Vector2).distance_to(p0) < 1.0)
+	ed.queue_free()
+	# плашки оружия в бою
+	var f := _fighter(Vector3(0, 0, 0))
+	var rig := PlayerRig.new()
+	add_child(rig)
+	f.give("shtrih")
+	f.give("rif")
+	rig.bind(f)
+	rig.action("slot1", true)
+	await steps(3)
+	check("касание плашки достаёт пистолет", f.slot == 1)
+	rig.action("slot0", true)
+	await steps(3)
+	check("касание плашки возвращает автомат", f.slot == 0)
+	rig.queue_free()
+	f.queue_free()
+	Settings.layouts.clear()
+	Settings.layouts.merge(keep)
+	Settings.put("layout", mode)
+	await steps(2)
 
 func _path_len(map: RID, a: Vector3, b: Vector3) -> float:
 	var p := NavigationServer3D.map_get_path(map, a, b, true)

@@ -18,6 +18,7 @@ func _ready() -> void:
 	v.add_child(Ui.button("Настройки", func() -> void:
 		var s := SettingsPanel.new()
 		add_child(s), false, 20, 56))
+	v.add_child(Ui.button("Раскладка кнопок", func() -> void: add_child(HudEditor.new()), false, 20, 56))
 	v.add_child(Ui.button("Выйти в меню", func() -> void: exit.emit(), false, 20, 56))
 
 func close() -> void:

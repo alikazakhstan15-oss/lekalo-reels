@@ -92,6 +92,9 @@ func _init() -> void:
 	hit_rids.append(get_rid())
 	_apply_height()
 
+## Полигон: урон проходит только в голову.
+var head_only := false
+
 func setup(rng_seed: int) -> void:
 	_seed = rng_seed
 	give("shtrih")
@@ -311,6 +314,7 @@ func _resolve(shot: Dictionary) -> void:
 
 func take_damage(amount: int, from: Fighter, weapon_id: String, zone: String) -> int:
 	if not alive or frozen: return 0
+	if head_only and zone != "head": amount = 0
 	last_attacker = from
 	var info := {"amount": amount, "from": from, "weapon": weapon_id, "zone": zone, "victim": self}
 	if not invulnerable: health = maxi(0, health - amount)

@@ -68,7 +68,7 @@ func _draw() -> void:
 	if p.alive and p.scope_t > 0.5: _scope()
 	var h := Settings.num("hud_scale")
 	if p.alive and p.weapon(): _bottom(p, Vector2(cx, size.y - s.w), h * k)
-	if p.alive and p.weapon() and (Settings.flag("inventory") or _inv_t > 0.0): _inventory(p, s, h)
+	if p.alive and p.weapon() and (Settings.flag("inventory") or _inv_t > 0.0): _gun_name(p, s, h)
 	if not info.is_empty(): _match_hud(s, cx, h)
 	if feed.size() > 0: _feed(s)
 	if _mark_t > 0.0 and Settings.flag("hitmarker"): _draw_mark()
@@ -126,18 +126,14 @@ func _gun(id: String, o: Vector2, u: float, col: Color) -> void:
 	var k := minf(18.0 * u / t.get_width(), 8.0 * u / t.get_height())
 	draw_texture_rect(t, Rect2(o + Vector2(18.0 * u - t.get_width() * k, (8.0 * u - t.get_height() * k) * 0.5), t.get_size() * k), false, col)
 
-func _inventory(p: Fighter, s: Vector4, h: float) -> void:
-	var a := 1.0 if Settings.flag("inventory") else clampf(_inv_t, 0.0, 1.0)
-	draw_set_transform(Vector2(size.x - s.z, 226), 0, Vector2(h, h))
-	for i in 2:
-		var w := p.weapons[i]
-		if w == null: continue
-		var on := i == p.slot
-		var y := i * 50.0
-		_gun(w.data.id, Vector2(-92, y), 4.0, Color(tint() if on else Ui.GREY, a * (1.0 if on else 0.45)))
-		Ui.text(self, Vector2(-6, y + 12), str(i + 1), 13, Color(Ui.GREY, a * 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
-		if on: Ui.text(self, Vector2(-102, y + 24), tr(w.data.title), 16, Color(Ui.MILK, a), HORIZONTAL_ALIGNMENT_RIGHT)
-	draw_set_transform(Vector2.ZERO)
+## Имя ствола рядом с плашками; сами плашки — кнопки в TouchControls.
+func _gun_name(p: Fighter, _s: Vector4, _h: float) -> void:
+	var c := arena.controls
+	if not c._pos.has("slot0") or not c.visible: return
+	var b: Dictionary = c._pos["slot%d" % p.slot]
+	if not b.on: return
+	var left: bool = b.left
+	Ui.text(self, b.c + Vector2((b.r * b.w + 12) * (1 if left else -1), 7), tr(p.weapon().data.title), 20, Color(Ui.MILK, 1.0 if Settings.flag("inventory") else clampf(_inv_t, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT, -1, "head")
 
 ## Верх: таймер, счёт, по пять плашек игроков с каждой стороны.
 func _match_hud(s: Vector4, cx: float, h: float) -> void:

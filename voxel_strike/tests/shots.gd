@@ -46,6 +46,20 @@ func _avatar(m: Node) -> void:
 	i = i.get_region(Rect2i((i.get_width() - h) / 2, 0, h, h))
 	i.resize(128, 128, Image.INTERPOLATE_LANCZOS)
 	i.save_png("res://assets/icons/avatar.png")
+func _faces(m: Node) -> void:          # лица крупно, для сверки с образцом
+	m._ui.visible = false
+	var w: MenuScene = m._world
+	await secs(0.5)
+	w.set_process(false)
+	for i: int in [1, 2]:
+		w.heroes[0].visible = false
+		w.heroes[i].rotation.y = PI + [0.0, 0.75, -0.65][i]
+		w.cam.fov = 15
+		w.cam.position = w.heroes[i].position + Vector3(0, 1.5, 2.9)
+		w.cam.rotation = Vector3.ZERO
+		await wait(3)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/face%d.png" % i)
 func _mapcard(m: Node) -> void:
 	m._clear()
 	var map: Node3D = load("res://scenes/maps/breakwater.scn").instantiate()
@@ -85,6 +99,12 @@ func _spray_end(m: Node) -> void:
 func _reload(m: Node) -> void:
 	m._world.rig.action("reload", true)
 	await secs(0.75)
+func _spraywall(m: Node) -> void:
+	m._world.look_at_zone(true)
+	await secs(0.5)
+func _room(m: Node) -> void:
+	m._world.open_room()
+	await secs(0.2)
 func _tuning(m: Node) -> void:
 	m._world.toggle_side()
 	await secs(1.5)

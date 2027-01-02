@@ -42,7 +42,9 @@ func _on_weapon() -> void:
 	if fighter.weapon() == null: return
 	view.equip(fighter.weapon().data)
 	scope_on = false
-	if controls: controls.set_hidden("scope", fighter.weapon().data.scope_fov <= 0.0)
+	if controls:
+		controls.set_hidden("scope", fighter.weapon().data.scope_fov <= 0.0)
+		controls.queue_redraw()
 
 func _on_event(e: Dictionary) -> void:
 	match e.type:
@@ -92,6 +94,7 @@ func action(id: String, on: bool) -> void:
 		"reload": if on: _event({"type": "reload"})
 		"inspect": if on: _event({"type": "inspect"})
 		"swap": if on and fighter.weapons[1 - fighter.slot]: _event({"type": "switch", "slot": 1 - fighter.slot})
+		"slot0", "slot1": if on and int(id.right(1)) != fighter.slot and fighter.weapons[int(id.right(1))]: _event({"type": "switch", "slot": int(id.right(1))})
 		"use":
 			use_held = on
 			use_changed.emit(on)

@@ -127,8 +127,8 @@ func _build_light() -> void:
 	_spot(Vector3(-2.3, 3.3, 2.7), Vector3(0.1, 1.2, -0.3), Color("eef2ff"), 4.1, 30.0, true)      # основной, сверху слева
 	_spot(Vector3(2.1, 2.3, -1.7), Vector3(0.1, 1.25, 0.1), Color("ffc078"), 9.0, 42.0, false)      # тёплая кромка справа сзади
 	_spot(Vector3(2.9, 1.7, 0.7), Vector3(0.5, 1.2, -0.9), Color("ffb870"), 2.0, 34.0, false)
-	_spot(Vector3(-1.5, 2.9, -0.5), Vector3(-0.62, 1.7, -2.2), Color("b9c6da"), 9.0, 34.0, false)  # холодное пятно на стене
-	_spot(Vector3(2.8, 2.9, -0.6), Vector3(1.75, 1.2, -2.2), Color("d8bf9f"), 5.0, 38.0, false)
+	_spot(Vector3(-1.5, 2.9, -0.5), Vector3(-0.62, 1.7, -2.2), Color("b9c6da"), 13.0, 34.0, false)  # холодное пятно на стене
+	_spot(Vector3(2.8, 2.9, -0.6), Vector3(1.75, 1.2, -2.2), Color("d8bf9f"), 8.0, 38.0, false)
 	_spot(KEY + Vector3(-1.6, 2.4, 2.4), KEY + Vector3(0, 0, -0.2), Color("eaf1ff"), 6.5, 30.0, true)
 	_spot(KEY + Vector3(1.9, 1.0, -1.2), KEY, Color("ffc078"), 7.0, 40.0, false)
 	_spot(KEY + Vector3(0.3, 2.2, -0.6), KEY + Vector3(0.1, 0.2, -2.3), Color("8fb0dc"), 3.2, 40.0, false)
@@ -143,7 +143,7 @@ func _spot(from: Vector3, to: Vector3, c: Color, power: float, angle: float, sha
 	l.spot_angle_attenuation = 1.3
 	l.light_specular = 0.0
 	l.shadow_enabled = shadow and Settings.idx("shadows") > 0
-	l.shadow_blur = 2.2
+	l.shadow_blur = 3.5
 	l.shadow_bias = 0.06
 	l.shadow_normal_bias = 1.6
 	add_child(l)
